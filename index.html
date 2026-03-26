@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>韓文講義 PDF 生成器</title>
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; background: #f0f2f5; color: #222; }
+
+/* ===== NAV BAR ===== */
+#navbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: #1a237e; color: #fff;
+  padding: 12px 24px; display: flex; align-items: center; gap: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.3);
+}
+#navbar h1 { font-size: 18px; font-weight: 700; flex: 1; }
+#navbar select {
+  padding: 6px 12px; border-radius: 6px; border: none;
+  font-size: 14px; min-width: 220px; cursor: pointer;
+}
+#navbar button {
+  padding: 8px 20px; border-radius: 6px; border: none;
+  background: #ffd600; color: #1a237e; font-weight: 700;
+  font-size: 14px; cursor: pointer; transition: background .2s;
+}
+#navbar button:hover { background: #ffea00; }
+
+/* ===== MAIN AREA ===== */
+#main { margin-top: 70px; display: flex; justify-content: center; padding: 24px; }
+
+/* ===== LESSON PAGE (A4) ===== */
+.lesson-page {
+  width: 210mm; min-height: 297mm;
+  background: #fff;
+  padding: 18mm 20mm 18mm 20mm;
+  box-shadow: 0 4px 24px rgba(0,0,0,.18);
+  font-size: 11pt; line-height: 1.7;
+  position: relative;
+}
+
+/* ===== LESSON HEADER ===== */
+.lesson-header {
+  border-top: 3px solid #1a237e;
+  border-bottom: 3px solid #1a237e;
+  padding: 10px 0 8px;
+  margin-bottom: 20px;
+}
+.lesson-header .lesson-id {
+  font-size: 13pt; font-weight: 900; color: #1a237e; letter-spacing: 1px;
+}
+.lesson-header .lesson-title {
+  font-size: 19pt; font-weight: 900; color: #111; margin: 2px 0;
+}
+.lesson-header .lesson-subtitle {
+  font-size: 12pt; color: #444;
+}
+.lesson-header .lesson-desc {
+  font-size: 10pt; color: #666; margin-top: 4px;
+  font-style: italic;
+}
+
+/* ===== SECTION ===== */
+.section { margin-bottom: 22px; }
+.section-title {
+  font-size: 12pt; font-weight: 800; color: #1a237e;
+  border-left: 4px solid #1a237e;
+  padding-left: 8px; margin-bottom: 10px;
+}
+
+/* ===== GRAMMAR CARD ===== */
+.grammar-card {
+  border: 1.5px solid #b0bec5; border-radius: 6px;
+  padding: 12px 14px; margin-bottom: 14px;
+  page-break-inside: avoid;
+  background: #fafafa;
+}
+.grammar-name {
+  font-size: 12pt; font-weight: 800; color: #0d47a1; margin-bottom: 2px;
+}
+.grammar-tag {
+  display: inline-block; background: #e3f2fd; color: #0d47a1;
+  font-size: 9pt; border-radius: 4px; padding: 1px 7px; margin-bottom: 6px;
+}
+.grammar-exp { font-size: 10.5pt; color: #333; margin-bottom: 8px; }
+.grammar-rules { margin-bottom: 8px; }
+.grammar-rules ul { list-style: none; padding-left: 8px; }
+.grammar-rules li::before { content: "✦ "; color: #1a237e; font-size: 10pt; }
+.grammar-rules li { font-size: 10.5pt; margin-bottom: 2px; }
+
+/* ===== EXAMPLE BOX ===== */
+.ex-box {
+  border: 1px solid #90caf9; border-radius: 5px;
+  padding: 8px 12px; margin: 6px 0;
+  background: #e3f2fd;
+}
+.ex-korean { font-size: 12pt; font-weight: 700; color: #1a237e; }
+.ex-chinese { font-size: 10pt; color: #555; margin-bottom: 4px; }
+
+/* ===== WORD GRID (逐字翻譯) ===== */
+.word-grid { border-collapse: collapse; margin-top: 6px; font-size: 10pt; }
+.word-grid td {
+  border: 1px solid #90caf9; padding: 3px 8px; text-align: center;
+  min-width: 40px;
+}
+.word-grid tr:first-child td { background: #fff; font-weight: 700; color: #0d47a1; font-size: 11pt; }
+.word-grid tr:last-child td { background: #e3f2fd; color: #555; }
+
+/* ===== VOCAB TABLE ===== */
+.vocab-table { width: 100%; border-collapse: collapse; font-size: 10.5pt; page-break-inside: avoid; }
+.vocab-table th {
+  background: #1a237e; color: #fff;
+  padding: 5px 8px; text-align: left; font-size: 10pt;
+}
+.vocab-table td { border-bottom: 1px solid #e0e0e0; padding: 5px 8px; vertical-align: top; }
+.vocab-table tr:nth-child(even) td { background: #f5f7ff; }
+.vocab-korean { font-weight: 700; color: #1a237e; font-size: 12pt; }
+.vocab-ex { font-size: 9.5pt; color: #555; }
+.vocab-excn { font-size: 9pt; color: #888; }
+
+/* ===== EXERCISES ===== */
+.exercise-list { list-style: none; padding: 0; }
+.exercise-list li {
+  padding: 6px 0; border-bottom: 1px dashed #ddd;
+  font-size: 10.5pt;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline;
+}
+.ex-num { font-weight: 700; color: #1a237e; min-width: 20px; }
+.ex-sentence { flex: 1; }
+.ex-hint { color: #888; font-size: 9.5pt; }
+.ex-answer {
+  background: #fff9c4; border: 1px solid #f9a825;
+  border-radius: 4px; padding: 1px 8px;
+  font-weight: 700; color: #e65100; font-size: 10pt;
+  cursor: pointer;
+}
+.ex-answer.hidden { background: #e0e0e0; color: #e0e0e0; border-color: #bdbdbd; }
+
+/* ===== DIVIDER ===== */
+.divider {
+  border: none; border-top: 1.5px solid #90caf9;
+  margin: 14px 0;
+}
+
+/* ===== PLACEHOLDER ===== */
+#placeholder {
+  text-align: center; color: #999;
+  padding: 80px 40px; font-size: 14pt;
+}
+
+/* ===== ANSWER TOGGLE ===== */
+.answer-toggle-btn {
+  display: inline-block; margin-bottom: 8px;
+  background: #e8eaf6; border: 1px solid #7986cb;
+  color: #3949ab; border-radius: 4px; padding: 3px 12px;
+  font-size: 9.5pt; cursor: pointer;
+}
+
+/* ===== PRINT ===== */
+@media print {
+  #navbar { display: none !important; }
+  #main { margin-top: 0; padding: 0; background: none; }
+  body { background: none; }
+  .lesson-page {
+    width: 210mm; min-height: 297mm;
+    padding: 18mm 20mm;
+    box-shadow: none;
+    font-size: 11pt;
+  }
+  .grammar-card { page-break-inside: avoid; }
+  .vocab-table { page-break-inside: avoid; }
+  .ex-answer { background: #fff9c4 !important; color: #e65100 !important; }
+  .ex-answer.hidden { background: #fff9c4 !important; color: #e65100 !important; }
+  .answer-toggle-btn { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="navbar">
+  <h1>韓文講義 PDF 生成器</h1>
+  <select id="lessonSelect" onchange="renderLesson(this.value)">
+    <option value="">── 請選擇課程 ──</option>
+  </select>
+  <button onclick="printLesson()">🖨 列印 / 存成 PDF</button>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="lessonOutput">
+    <div id="placeholder">請從上方選單選擇課程，即可預覽並列印講義。</div>
+  </div>
+</div>
+
+<script>
+/* ====================================================
+   LESSON DATA  —  15 lessons
+   ==================================================== */
+const LESSONS = [
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1A-2", title: "이거 뭐예요？", subtitle: "生活用品",
+  desc: "N은/는 이에요/예요・아니에요",
+  color: "#1a237e",
+  grammar: [
+    {
+      name: "N은/는 N이에요/예요",
+      tag: "陳述/疑問句 — 「A 是 B」",
+      exp: "表示「A 是 B」的陳述句或疑問句。依照主題與述語末音節是否有尾音來選擇助詞與語尾。",
+      rules: [
+        "主題有尾音 → 은　｜　無尾音 → 는",
+        "述語有尾音 → 이에요　｜　無尾音 → 예요",
+        "疑問句語調上揚，書寫加「？」"
+      ],
+      ex: [
+        { k: "이것은 책이에요.", c: "這是書。", w: [{w:"이것",m:"這個"},{w:"은",m:"〔主〕"},{w:"책",m:"書"},{w:"이에요",m:"是"}] },
+        { k: "저것은 가방이에요.", c: "那是包包。", w: [{w:"저것",m:"那個"},{w:"은",m:"〔主〕"},{w:"가방",m:"包包"},{w:"이에요",m:"是"}] },
+        { k: "이것은 카페예요.", c: "這是咖啡廳。", w: [{w:"이것",m:"這個"},{w:"은",m:"〔主〕"},{w:"카페",m:"咖啡廳"},{w:"예요",m:"是"}] }
+      ]
+    },
+    {
+      name: "N이/가 아니에요",
+      tag: "否定句 — 「A 不是 B」",
+      exp: "表示「A 不是 B」的否定句。否定助詞依尾音選擇 이/가。",
+      rules: [
+        "述語有尾音 → 이 아니에요",
+        "述語無尾音 → 가 아니에요"
+      ],
+      ex: [
+        { k: "이것은 책이 아니에요.", c: "這不是書。", w: [{w:"이것",m:"這個"},{w:"은",m:"〔主〕"},{w:"책이",m:"書〔否定主〕"},{w:"아니에요",m:"不是"}] },
+        { k: "저것은 카페가 아니에요.", c: "那不是咖啡廳。", w: [{w:"저것",m:"那個"},{w:"은",m:"〔主〕"},{w:"카페가",m:"咖啡廳〔否定主〕"},{w:"아니에요",m:"不是"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"책",      chinese:"書",       ex:"책을 읽어요.", excn:"我讀書。"},
+   {korean:"가방",    chinese:"包包",     ex:"가방이 무거워요.", excn:"包包很重。"},
+   {korean:"핸드폰",  chinese:"手機",     ex:"핸드폰이 없어요.", excn:"沒有手機。"},
+   {korean:"시계",    chinese:"時鐘/手錶",ex:"시계가 예뻐요.", excn:"時鐘很漂亮。"},
+   {korean:"노트",    chinese:"筆記本",   ex:"노트에 써요.", excn:"寫在筆記本上。"},
+   {korean:"지우개",  chinese:"橡皮擦",   ex:"지우개 주세요.", excn:"請給我橡皮擦。"},
+   {korean:"연필",    chinese:"鉛筆",     ex:"연필로 써요.", excn:"用鉛筆寫。"},
+   {korean:"볼펜",    chinese:"原子筆",   ex:"볼펜이 있어요.", excn:"有原子筆。"},
+   {korean:"컴퓨터",  chinese:"電腦",     ex:"컴퓨터로 일해요.", excn:"用電腦工作。"},
+   {korean:"의자",    chinese:"椅子",     ex:"의자에 앉아요.", excn:"坐在椅子上。"},
+   {korean:"책상",    chinese:"書桌",     ex:"책상이 커요.", excn:"書桌很大。"},
+   {korean:"칠판",    chinese:"黑板",     ex:"칠판을 봐요.", excn:"看黑板。"},
+   {korean:"교실",    chinese:"教室",     ex:"교실이 넓어요.", excn:"教室很寬敞。"},
+   {korean:"학교",    chinese:"學校",     ex:"학교에 가요.", excn:"去學校。"},
+   {korean:"도서관",  chinese:"圖書館",   ex:"도서관에서 공부해요.", excn:"在圖書館讀書。"},
+   {korean:"식당",    chinese:"餐廳",     ex:"식당에서 먹어요.", excn:"在餐廳吃飯。"},
+   {korean:"병원",    chinese:"醫院",     ex:"병원에 가요.", excn:"去醫院。"},
+   {korean:"은행",    chinese:"銀行",     ex:"은행에서 일해요.", excn:"在銀行工作。"},
+   {korean:"편의점",  chinese:"便利商店", ex:"편의점에서 사요.", excn:"在便利商店買。"},
+   {korean:"카페",    chinese:"咖啡廳",   ex:"카페에서 커피를 마셔요.", excn:"在咖啡廳喝咖啡。"},
+   {korean:"우산",    chinese:"雨傘",     ex:"우산이 있어요.", excn:"有雨傘。"},
+   {korean:"지갑",    chinese:"錢包",     ex:"지갑을 잃어버렸어요.", excn:"錢包不見了。"},
+   {korean:"열쇠",    chinese:"鑰匙",     ex:"열쇠가 어디 있어요?", excn:"鑰匙在哪裡？"},
+   {korean:"화장실",  chinese:"廁所",     ex:"화장실이 어디예요?", excn:"廁所在哪裡？"},
+   {korean:"수첩",    chinese:"隨身記事本",ex:"수첩에 씁니다.", excn:"寫在記事本上。"},
+   {korean:"형광펜",  chinese:"螢光筆",   ex:"형광펜으로 표시해요.", excn:"用螢光筆標記。"},
+  
+  ],
+    sentences: [
+
+   {sentence:"이것은 책___.",     answer:"이에요", hint:"책(子音結尾)→이에요",   translation:"這是書。"},
+   {sentence:"저것은 가방___.",   answer:"이에요", hint:"가방(子音結尾)→이에요", translation:"那是包包。"},
+   {sentence:"이것은 핸드폰___.", answer:"이에요", hint:"핸드폰(子音結尾)→이에요",translation:"這是手機。"},
+   {sentence:"저것은 카페___.",   answer:"예요",   hint:"카페(母音結尾)→예요",   translation:"那是咖啡廳。"},
+   {sentence:"이곳은 학교___.",   answer:"예요",   hint:"학교(母音結尾)→예요",   translation:"這裡是學校。"},
+   {sentence:"저것은 연필___.",   answer:"이에요", hint:"연필(子音結尾)→이에요", translation:"那是鉛筆。"},
+   {sentence:"이것은 시계___.",   answer:"예요",   hint:"시계(母音結尾)→예요",   translation:"這是時鐘。"},
+   {sentence:"저것은 우산___.",   answer:"이에요", hint:"우산(子音結尾)→이에요", translation:"那是雨傘。"},
+   {sentence:"이것은 지갑___.",   answer:"이에요", hint:"지갑(子音結尾)→이에요", translation:"這是錢包。"},
+   {sentence:"저곳은 화장실___.", answer:"이에요", hint:"화장실(子音結尾)→이에요",translation:"那裡是廁所。"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1A-3", title: "뭐 해요？", subtitle: "日常動作",
+  desc: "V-아/어요（現在式）",
+  color: "#1b5e20",
+  grammar: [
+    {
+      name: "V-아요 / 어요",
+      tag: "動詞現在式（합쇼체 → 해요體）",
+      exp: "將動詞語幹加上 -아요 或 -어요，構成禮貌體現在式。語尾選擇依據語幹最後母音。",
+      rules: [
+        "語幹末母音為 ㅏ/ㅗ → 아요",
+        "其他母音 → 어요",
+        "하다 動詞 → 해요（固定）",
+        "語幹末無尾音時可縮略（가요、와요等）"
+      ],
+      ex: [
+        { k: "밥을 먹어요.", c: "吃飯。", w: [{w:"밥을",m:"飯〔受〕"},{w:"먹어요",m:"吃（現在）"}] },
+        { k: "학교에 가요.", c: "去學校。", w: [{w:"학교에",m:"學校〔方向〕"},{w:"가요",m:"去（現在）"}] },
+        { k: "공부해요.", c: "讀書。", w: [{w:"공부해요",m:"讀書（現在）"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"먹다",     chinese:"吃",         ex:"밥을 먹어요.", excn:"吃飯。"},
+   {korean:"마시다",   chinese:"喝",         ex:"물을 마셔요.", excn:"喝水。"},
+   {korean:"읽다",     chinese:"閱讀",       ex:"책을 읽어요.", excn:"讀書。"},
+   {korean:"보다",     chinese:"看",         ex:"TV를 봐요.", excn:"看電視。"},
+   {korean:"듣다",     chinese:"聽",         ex:"음악을 들어요.", excn:"聽音樂。"},
+   {korean:"쓰다",     chinese:"寫",         ex:"편지를 써요.", excn:"寫信。"},
+   {korean:"운동하다", chinese:"運動",       ex:"매일 운동해요.", excn:"每天運動。"},
+   {korean:"공부하다", chinese:"學習",       ex:"한국어를 공부해요.", excn:"學韓文。"},
+   {korean:"일하다",   chinese:"工作",       ex:"회사에서 일해요.", excn:"在公司工作。"},
+   {korean:"사다",     chinese:"買",         ex:"옷을 사요.", excn:"買衣服。"},
+   {korean:"만나다",   chinese:"見面",       ex:"친구를 만나요.", excn:"見朋友。"},
+   {korean:"가다",     chinese:"去",         ex:"학교에 가요.", excn:"去學校。"},
+   {korean:"오다",     chinese:"來",         ex:"집에 와요.", excn:"回家。"},
+   {korean:"자다",     chinese:"睡覺",       ex:"일찍 자요.", excn:"早點睡。"},
+   {korean:"일어나다", chinese:"起床",       ex:"아침에 일어나요.", excn:"早上起床。"},
+   {korean:"씻다",     chinese:"洗漱",       ex:"손을 씻어요.", excn:"洗手。"},
+   {korean:"요리하다", chinese:"料理",       ex:"저녁을 요리해요.", excn:"做晚餐。"},
+   {korean:"전화하다", chinese:"打電話",     ex:"친구에게 전화해요.", excn:"打電話給朋友。"},
+   {korean:"배우다",   chinese:"學習/學",   ex:"한국어를 배워요.", excn:"學韓文。"},
+   {korean:"놀다",     chinese:"玩耍",       ex:"친구와 놀아요.", excn:"和朋友玩。"},
+   {korean:"쉬다",     chinese:"休息",       ex:"집에서 쉬어요.", excn:"在家休息。"},
+   {korean:"타다",     chinese:"搭乘/騎",   ex:"버스를 타요.", excn:"搭公車。"},
+   {korean:"팔다",     chinese:"賣",         ex:"과일을 팔아요.", excn:"賣水果。"},
+   {korean:"닫다",     chinese:"關（規則）",ex:"문을 닫아요.", excn:"關門。"},
+  
+  ],
+    sentences: [
+
+   {sentence:"저는 밥을 먹___.",       answer:"어요", hint:"먹다(ㅓ語幹)→먹어요",        translation:"我吃飯。"},
+   {sentence:"친구를 만나___.",        answer:"요",   hint:"만나다(ㅏ語幹)→만나요",       translation:"見朋友。"},
+   {sentence:"도서관에서 책을 읽___.", answer:"어요", hint:"읽다(ㄱ尾音)→읽어요",        translation:"在圖書館讀書。"},
+   {sentence:"커피를 마시___.",        answer:"어요", hint:"마시다(ㅣ語幹)→마셔요",       translation:"喝咖啡。"},
+   {sentence:"공원에 가___.",          answer:"요",   hint:"가다(ㅏ語幹)→가요",           translation:"去公園。"},
+   {sentence:"집에서 공부하___.",      answer:"여요", hint:"공부하다→공부해요(하→해)",    translation:"在家讀書。"},
+   {sentence:"음악을 들___.",          answer:"어요", hint:"듣다→들어요（ㄷ불규칙）",     translation:"聽音樂。"},
+   {sentence:"한국어를 배우___.",      answer:"어요", hint:"배우다(ㅜ語幹)→배워요",       translation:"學韓文。"},
+   {sentence:"버스를 타___.",          answer:"요",   hint:"타다(ㅏ語幹)→타요",           translation:"搭公車。"},
+   {sentence:"집에서 쉬___.",          answer:"어요", hint:"쉬다(ㅣ語幹)→쉬어요",         translation:"在家休息。"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1A-4", title: "어때요？", subtitle: "狀態描述",
+  desc: "A-아/어요（形容詞現在式）",
+  color: "#4a148c",
+  grammar: [
+    {
+      name: "A-아요 / 어요",
+      tag: "形容詞現在式",
+      exp: "形容詞語幹加 -아요 / -어요，描述事物當前狀態。規則與動詞相同。",
+      rules: [
+        "語幹末母音 ㅏ/ㅗ → 아요",
+        "其他母音 → 어요",
+        "하다 形容詞 → 해요"
+      ],
+      ex: [
+        { k: "날씨가 좋아요.", c: "天氣很好。", w: [{w:"날씨가",m:"天氣〔主〕"},{w:"좋아요",m:"好"}] },
+        { k: "커피가 맛있어요.", c: "咖啡很好喝。", w: [{w:"커피가",m:"咖啡〔主〕"},{w:"맛있어요",m:"好喝/好吃"}] },
+        { k: "방이 넓어요.", c: "房間很寬敞。", w: [{w:"방이",m:"房間〔主〕"},{w:"넓어요",m:"寬敞"}] }
+      ]
+    },
+    {
+      name: "ㅂ 不規則（基礎）",
+      tag: "不規則活用",
+      exp: "語幹末尾為 ㅂ 的形容詞，接母音語尾時，ㅂ 變為 우，再加 어요 → 워요。",
+      rules: [
+        "語幹末 ㅂ + 母音語尾 → ㅂ脫落，加 우",
+        "춥다 → 추워요（冷）",
+        "덥다 → 더워요（熱）"
+      ],
+      ex: [
+        { k: "오늘은 추워요.", c: "今天很冷。", w: [{w:"오늘은",m:"今天〔主〕"},{w:"추워요",m:"冷"}] },
+        { k: "여름은 더워요.", c: "夏天很熱。", w: [{w:"여름은",m:"夏天〔主〕"},{w:"더워요",m:"熱"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"맛있다",   chinese:"好吃",   ex:"이 음식이 맛있어요.", excn:"這食物好吃。"},
+   {korean:"맛없다",   chinese:"不好吃", ex:"이 음식이 맛없어요.", excn:"這食物不好吃。"},
+   {korean:"예쁘다",   chinese:"漂亮",   ex:"꽃이 예뻐요.", excn:"花很漂亮。"},
+   {korean:"멋있다",   chinese:"帥/酷",  ex:"옷이 멋있어요.", excn:"衣服很酷。"},
+   {korean:"좋다",     chinese:"好/喜歡",ex:"날씨가 좋아요.", excn:"天氣很好。"},
+   {korean:"싫다",     chinese:"討厭",   ex:"숙제가 싫어요.", excn:"討厭作業。"},
+   {korean:"크다",     chinese:"大",     ex:"집이 커요.", excn:"房子很大。"},
+   {korean:"작다",     chinese:"小",     ex:"강아지가 작아요.", excn:"狗狗很小。"},
+   {korean:"많다",     chinese:"多",     ex:"사람이 많아요.", excn:"人很多。"},
+   {korean:"적다",     chinese:"少",     ex:"시간이 적어요.", excn:"時間很少。"},
+   {korean:"비싸다",   chinese:"貴",     ex:"이 옷이 비싸요.", excn:"這衣服很貴。"},
+   {korean:"싸다",     chinese:"便宜",   ex:"이 가방이 싸요.", excn:"這包包很便宜。"},
+   {korean:"바쁘다",   chinese:"忙",     ex:"요즘 바빠요.", excn:"最近很忙。"},
+   {korean:"피곤하다", chinese:"累",     ex:"오늘 피곤해요.", excn:"今天很累。"},
+   {korean:"재미있다", chinese:"有趣",   ex:"한국어가 재미있어요.", excn:"韓文很有趣。"},
+   {korean:"재미없다", chinese:"無聊",     ex:"이 영화가 재미없어요.", excn:"這電影很無聊。"},
+   {korean:"어렵다",   chinese:"難",       ex:"시험이 어려워요.", excn:"考試很難。（ㅂ불규칙）"},
+   {korean:"쉽다",     chinese:"簡單",     ex:"문제가 쉬워요.", excn:"問題很簡單。（ㅂ불규칙）"},
+   {korean:"건강하다", chinese:"健康",     ex:"할아버지가 건강해요.", excn:"爺爺很健康。"},
+   {korean:"친절하다", chinese:"親切",     ex:"선생님이 친절해요.", excn:"老師很親切。"},
+   {korean:"행복하다", chinese:"幸福",     ex:"요즘 행복해요.", excn:"最近很幸福。"},
+   {korean:"조용하다", chinese:"安靜",     ex:"도서관이 조용해요.", excn:"圖書館很安靜。"},
+   {korean:"복잡하다", chinese:"複雜/擁擠",ex:"지하철이 복잡해요.", excn:"地鐵很擁擠。"},
+   {korean:"따뜻하다", chinese:"溫暖",     ex:"날씨가 따뜻해요.", excn:"天氣溫暖。"},
+   {korean:"시원하다", chinese:"涼爽",     ex:"바람이 시원해요.", excn:"風很涼爽。"},
+  
+  ],
+    sentences: [
+
+   {sentence:"이 음식이 맛있___.",    answer:"어요", hint:"맛있다→맛있어요（있+어요）",    translation:"這食物很好吃。"},
+   {sentence:"한국어가 재미있___.",   answer:"어요", hint:"재미있다→재미있어요",            translation:"韓文很有趣。"},
+   {sentence:"이 옷이 비싸___.",      answer:"요",   hint:"비싸다(ㅏ語幹)→비싸요",         translation:"這衣服很貴。"},
+   {sentence:"오늘 날씨가 좋___.",    answer:"아요", hint:"좋다(ㅗ語幹)→좋아요",           translation:"今天天氣很好。"},
+   {sentence:"이 책이 어렵___.",      answer:"어요", hint:"어렵다→어려워요（ㅂ불규칙）",    translation:"這書很難。"},
+   {sentence:"요즘 많이 바쁘___.",    answer:"어요", hint:"바쁘다→바빠요（으탈락）",        translation:"最近很忙。"},
+   {sentence:"문제가 쉬___.",         answer:"워요", hint:"쉽다→쉬워요（ㅂ불규칙）",        translation:"問題很簡單。"},
+   {sentence:"도서관이 조용하___.",   answer:"여요", hint:"조용하다→조용해요",              translation:"圖書館很安靜。"},
+   {sentence:"선생님이 친절하___.",   answer:"여요", hint:"친절하다→친절해요",              translation:"老師很親切。"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1A-6", title: "같이 가요！", subtitle: "邀請與並列",
+  desc: "V-으세요（敬語命令）・N하고 N（並列）",
+  color: "#bf360c",
+  grammar: [
+    {
+      name: "V-(으)세요",
+      tag: "敬語命令/邀請",
+      exp: "對長輩或不熟悉的人發出請求或建議時使用。語幹末有尾音加 으세요，無尾音加 세요。",
+      rules: [
+        "語幹末有尾音 → 으세요",
+        "語幹末無尾音 → 세요",
+        "ㄹ 結尾語幹：ㄹ 脫落 + 세요"
+      ],
+      ex: [
+        { k: "여기 앉으세요.", c: "請坐這裡。", w: [{w:"여기",m:"這裡"},{w:"앉으세요",m:"請坐"}] },
+        { k: "이쪽으로 오세요.", c: "請往這邊來。", w: [{w:"이쪽으로",m:"往這邊"},{w:"오세요",m:"請來"}] }
+      ]
+    },
+    {
+      name: "N하고 N",
+      tag: "名詞並列「和」",
+      exp: "連接兩個以上的名詞，表示「A 和 B」。口語中常用 하고，書面語中常用 와/과。",
+      rules: [
+        "N하고 N：口語用法",
+        "N와/과 N：書面語，有尾音→과，無尾音→와"
+      ],
+      ex: [
+        { k: "사과하고 바나나를 먹어요.", c: "吃蘋果和香蕉。", w: [{w:"사과하고",m:"蘋果和"},{w:"바나나를",m:"香蕉〔受〕"},{w:"먹어요",m:"吃"}] },
+        { k: "친구하고 같이 가요.", c: "和朋友一起去。", w: [{w:"친구하고",m:"和朋友"},{w:"같이",m:"一起"},{w:"가요",m:"去"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"비빔밥",   chinese:"拌飯",         ex:"비빔밥 주세요.", excn:"請給我拌飯。"},
+   {korean:"설렁탕",   chinese:"牛骨湯",       ex:"설렁탕이 맛있어요.", excn:"牛骨湯很好喝。"},
+   {korean:"냉면",     chinese:"冷麵",         ex:"냉면을 먹어요.", excn:"吃冷麵。"},
+   {korean:"칼국수",   chinese:"刀削麵",       ex:"칼국수가 좋아요.", excn:"喜歡刀削麵。"},
+   {korean:"라면",     chinese:"泡麵",         ex:"라면을 끓여요.", excn:"煮泡麵。"},
+   {korean:"볶음밥",   chinese:"炒飯",         ex:"볶음밥을 만들어요.", excn:"做炒飯。"},
+   {korean:"김밥",     chinese:"海苔飯捲",     ex:"김밥을 먹어요.", excn:"吃海苔飯捲。"},
+   {korean:"불고기",   chinese:"烤牛肉",       ex:"불고기가 맛있어요.", excn:"烤牛肉很好吃。"},
+   {korean:"삼겹살",   chinese:"五花肉",       ex:"삼겹살을 구워요.", excn:"烤五花肉。"},
+   {korean:"치킨",     chinese:"炸雞",         ex:"치킨을 시켜요.", excn:"叫炸雞外送。"},
+   {korean:"떡볶이",   chinese:"辣炒年糕",     ex:"떡볶이가 매워요.", excn:"辣炒年糕很辣。"},
+   {korean:"하나",     chinese:"一（固有）",   ex:"하나 주세요.", excn:"請給我一個。"},
+   {korean:"둘",       chinese:"二（固有）",   ex:"둘이에요.", excn:"是兩個。"},
+   {korean:"셋",       chinese:"三（固有）",   ex:"셋 있어요.", excn:"有三個。"},
+   {korean:"넷",       chinese:"四（固有）",   ex:"넷 주세요.", excn:"請給我四個。"},
+   {korean:"다섯",     chinese:"五（固有）",   ex:"다섯 개 있어요.", excn:"有五個。"},
+   {korean:"여섯",     chinese:"六（固有）",   ex:"여섯 명이에요.", excn:"是六個人。"},
+   {korean:"일곱",     chinese:"七（固有）",   ex:"일곱 시예요.", excn:"是七點。"},
+   {korean:"여덟",     chinese:"八（固有）",   ex:"여덟 살이에요.", excn:"是八歲。"},
+   {korean:"아홉",     chinese:"九（固有）",   ex:"아홉 개 사요.", excn:"買九個。"},
+   {korean:"열",       chinese:"十（固有）",   ex:"열 명이에요.", excn:"是十個人。"},
+   {korean:"개",       chinese:"個（通用）",   ex:"사과 두 개요.", excn:"兩個蘋果。"},
+   {korean:"병",       chinese:"瓶",           ex:"맥주 한 병이요.", excn:"一瓶啤酒。"},
+   {korean:"잔",       chinese:"杯",           ex:"커피 두 잔이요.", excn:"兩杯咖啡。"},
+   {korean:"그릇",     chinese:"碗",           ex:"밥 한 그릇이요.", excn:"一碗飯。"},
+   {korean:"권",       chinese:"本（書）",     ex:"책 세 권이요.", excn:"三本書。"},
+   {korean:"벌",       chinese:"套（衣服）",   ex:"옷 두 벌이요.", excn:"兩套衣服。"},
+   {korean:"켤레",     chinese:"雙（鞋/襪）", ex:"양말 한 켤레요.", excn:"一雙襪子。"},
+   {korean:"마리",     chinese:"隻（動物）",  ex:"고양이 한 마리요.", excn:"一隻貓。"},
+   {korean:"장",       chinese:"張（紙/票）", ex:"표 두 장 주세요.", excn:"請給我兩張票。"},
+  
+  ],
+    sentences: [
+
+   {sentence:"비빔밥 두 그릇 주___.",  answer:"세요", hint:"주다→주세요（請給我）",     translation:"請給我兩碗拌飯。"},
+   {sentence:"콜라 세 병 사___.",      answer:"요",   hint:"사다(ㅏ語幹)→사요",         translation:"買三瓶可樂。"},
+   {sentence:"사과 다섯 개 있___.",    answer:"어요", hint:"있다→있어요",                translation:"有五個蘋果。"},
+   {sentence:"김밥하고 라면 먹___.",   answer:"어요", hint:"먹다→먹어요",                translation:"吃海苔飯捲和泡麵。"},
+   {sentence:"치킨 한 마리 시키___.",  answer:"어요", hint:"시키다→시켜요",              translation:"叫一隻炸雞外送。"},
+   {sentence:"커피 두 잔 주___.",      answer:"세요", hint:"주세요（請給）",              translation:"請給我兩杯咖啡。"},
+   {sentence:"라면 세 개 있___.",      answer:"어요", hint:"있다→있어요",                translation:"有三包泡麵。"},
+   {sentence:"사람이 열 명이___.",     answer:"에요", hint:"명（母音결尾）→이에요/예요",  translation:"是十個人。"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1A-7", title: "몇 시예요？", subtitle: "時間表達",
+  desc: "時間에・過去式（았/었어요）",
+  color: "#006064",
+  grammar: [
+    {
+      name: "時間에",
+      tag: "時間助詞「在…時」",
+      exp: "時間名詞後加 에，表示動作發生的時間點。「언제（何時）」疑問句的回答。",
+      rules: [
+        "具體時間點 + 에（幾點、幾月幾日、星期幾）",
+        "今天/昨天/明天等時間副詞不加 에"
+      ],
+      ex: [
+        { k: "아침 여덟 시에 일어나요.", c: "早上八點起床。", w: [{w:"아침",m:"早上"},{w:"여덟 시에",m:"八點〔時〕"},{w:"일어나요",m:"起床"}] },
+        { k: "월요일에 학교에 가요.", c: "星期一去學校。", w: [{w:"월요일에",m:"星期一〔時〕"},{w:"학교에",m:"學校〔方向〕"},{w:"가요",m:"去"}] }
+      ]
+    },
+    {
+      name: "V/A-았어요 / 었어요",
+      tag: "過去式",
+      exp: "表示過去已完成的動作或狀態。語幹末母音 ㅏ/ㅗ 接 았어요，其他接 었어요，하다 → 했어요。",
+      rules: [
+        "語幹末母音 ㅏ/ㅗ → 았어요",
+        "其他母音 → 었어요",
+        "하다 → 했어요"
+      ],
+      ex: [
+        { k: "어제 밥을 먹었어요.", c: "昨天吃了飯。", w: [{w:"어제",m:"昨天"},{w:"밥을",m:"飯〔受〕"},{w:"먹었어요",m:"吃了"}] },
+        { k: "공부했어요.", c: "讀書了。", w: [{w:"공부했어요",m:"讀書了"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"일",      chinese:"一（漢字）", ex:"일 층이에요.", excn:"是一樓。"},
+   {korean:"이",      chinese:"二（漢字）", ex:"이 월이에요.", excn:"是二月。"},
+   {korean:"삼",      chinese:"三（漢字）", ex:"삼 층이에요.", excn:"是三樓。"},
+   {korean:"사",      chinese:"四（漢字）", ex:"사 월이에요.", excn:"是四月。"},
+   {korean:"오",      chinese:"五（漢字）", ex:"오 분이에요.", excn:"是五分。"},
+   {korean:"육",      chinese:"六（漢字）", ex:"육 층이에요.", excn:"是六樓。"},
+   {korean:"칠",      chinese:"七（漢字）", ex:"칠 월이에요.", excn:"是七月。"},
+   {korean:"팔",      chinese:"八（漢字）", ex:"팔 월이에요.", excn:"是八月。"},
+   {korean:"구",      chinese:"九（漢字）", ex:"구 층이에요.", excn:"是九樓。"},
+   {korean:"십",      chinese:"十（漢字）", ex:"십 분이에요.", excn:"是十分。"},
+   {korean:"백",      chinese:"百",         ex:"백 원이에요.", excn:"是一百元。"},
+   {korean:"천",      chinese:"千",         ex:"천 원이에요.", excn:"是一千元。"},
+   {korean:"만",      chinese:"萬",         ex:"만 원이에요.", excn:"是一萬元。"},
+   {korean:"일요일",  chinese:"星期日",     ex:"일요일에 쉬어요.", excn:"星期日休息。"},
+   {korean:"월요일",  chinese:"星期一",     ex:"월요일에 학교에 가요.", excn:"星期一去學校。"},
+   {korean:"화요일",  chinese:"星期二",     ex:"화요일이에요.", excn:"是星期二。"},
+   {korean:"수요일",  chinese:"星期三",     ex:"수요일에 만나요.", excn:"星期三見面。"},
+   {korean:"목요일",  chinese:"星期四",     ex:"목요일에 시험이에요.", excn:"星期四考試。"},
+   {korean:"금요일",  chinese:"星期五",     ex:"금요일을 좋아해요.", excn:"喜歡星期五。"},
+   {korean:"토요일",  chinese:"星期六",     ex:"토요일에 놀아요.", excn:"星期六玩耍。"},
+   {korean:"어제",    chinese:"昨天",       ex:"어제 뭐 했어요?", excn:"昨天做了什麼？"},
+   {korean:"오늘",    chinese:"今天",       ex:"오늘 바빠요.", excn:"今天很忙。"},
+   {korean:"내일",    chinese:"明天",       ex:"내일 만나요.", excn:"明天見。"},
+   {korean:"지난주",  chinese:"上週",       ex:"지난주에 갔어요.", excn:"上週去了。"},
+   {korean:"이번 주", chinese:"這週",       ex:"이번 주 바빠요.", excn:"這週很忙。"},
+   {korean:"다음 주", chinese:"下週",       ex:"다음 주에 와요.", excn:"下週來。"},
+   {korean:"시",      chinese:"點（時）",   ex:"세 시예요.", excn:"是三點。"},
+   {korean:"분",      chinese:"分",         ex:"십오 분이에요.", excn:"是十五分。"},
+   {korean:"반",      chinese:"半",         ex:"두 시 반이에요.", excn:"是兩點半。"},
+   {korean:"오전",      chinese:"上午",       ex:"오전에 수업이에요.", excn:"上午有課。"},
+   {korean:"오후",      chinese:"下午",       ex:"오후에 만나요.", excn:"下午見。"},
+   {korean:"년",        chinese:"年",         ex:"이천이십오 년이에요.", excn:"是2025年。"},
+   {korean:"월",        chinese:"月",         ex:"삼 월이에요.", excn:"是三月。"},
+   {korean:"일",        chinese:"日（日期）", ex:"십오 일이에요.", excn:"是十五日。"},
+   {korean:"생일",      chinese:"生日",       ex:"생일이 언제예요?", excn:"生日是什麼時候？"},
+   {korean:"언제",      chinese:"什麼時候",   ex:"언제 만나요?", excn:"什麼時候見面？"},
+  
+  ],
+    sentences: [
+
+   {sentence:"오늘은 무슨 요일___?",     answer:"이에요", hint:"요일(子音尾)→이에요",     translation:"今天是星期幾？"},
+   {sentence:"지금 몇 시___?",           answer:"예요",   hint:"시(母音尾)→예요",          translation:"現在幾點？"},
+   {sentence:"내일은 월요일이___.",      answer:"에요",   hint:"월요일이에요의 縮略",       translation:"明天是星期一。"},
+   {sentence:"수업은 오전 열 시___.",    answer:"예요",   hint:"시(母音尾)→예요",          translation:"課是上午十點。"},
+   {sentence:"오늘은 삼 월 십오 ___이에요.", answer:"일", hint:"날짜：日→일",             translation:"今天是三月十五日。"},
+   {sentence:"생일이 몇 월 며칠___?",   answer:"이에요", hint:"며칠(子音尾)→이에요",      translation:"生日是幾月幾日？"},
+   {sentence:"이번 주 토요일에 만나___.", answer:"요",   hint:"만나다(ㅏ語幹)→만나요",    translation:"這週六見面。"},
+   {sentence:"어제 몇 시에 잤___?",     answer:"어요",   hint:"자다→잤어요（過去）",      translation:"昨天幾點睡的？"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1A-8", title: "어디에 가요？", subtitle: "場所移動",
+  desc: "V-(으)러 가다・에서（場所）",
+  color: "#1a237e",
+  grammar: [
+    {
+      name: "V-(으)러 가다/오다",
+      tag: "目的移動「為了…去/來」",
+      exp: "表示移動的目的。動詞語幹後加 -(으)러，再接 가다/오다。",
+      rules: [
+        "語幹末有尾音 → 으러",
+        "語幹末無尾音 → 러",
+        "ㄹ 結尾語幹直接加 러"
+      ],
+      ex: [
+        { k: "밥을 먹으러 식당에 가요.", c: "為了吃飯去餐廳。", w: [{w:"밥을",m:"飯〔受〕"},{w:"먹으러",m:"為了吃"},{w:"식당에",m:"餐廳〔方向〕"},{w:"가요",m:"去"}] },
+        { k: "책을 빌리러 도서관에 와요.", c: "來圖書館借書。", w: [{w:"책을",m:"書〔受〕"},{w:"빌리러",m:"為了借"},{w:"도서관에",m:"圖書館〔方向〕"},{w:"와요",m:"來"}] }
+      ]
+    },
+    {
+      name: "에서",
+      tag: "場所助詞「在…（做動作）」",
+      exp: "표示動作進行的場所，與靜態存在用的 에 不同。",
+      rules: [
+        "에서：動作進行的場所（在…做…）",
+        "에：靜態存在（在…有…）或方向（往…去）"
+      ],
+      ex: [
+        { k: "카페에서 커피를 마셔요.", c: "在咖啡廳喝咖啡。", w: [{w:"카페에서",m:"在咖啡廳"},{w:"커피를",m:"咖啡〔受〕"},{w:"마셔요",m:"喝"}] },
+        { k: "도서관에서 공부해요.", c: "在圖書館讀書。", w: [{w:"도서관에서",m:"在圖書館"},{w:"공부해요",m:"讀書"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"통장을 만들다",chinese:"開帳戶",   ex:"은행에서 통장을 만들어요.", excn:"在銀行開帳戶。"},
+   {korean:"장을 보다",    chinese:"買菜",     ex:"마트에서 장을 봐요.", excn:"在超市買菜。"},
+   {korean:"입금하다",     chinese:"存款",     ex:"통장에 입금해요.", excn:"存款到帳戶。"},
+   {korean:"이체하다",     chinese:"轉帳",     ex:"친구에게 이체해요.", excn:"轉帳給朋友。"},
+   {korean:"출금하다",     chinese:"提款",     ex:"ATM에서 출금해요.", excn:"在ATM提款。"},
+   {korean:"주문하다",     chinese:"點餐/訂購",ex:"음식을 주문해요.", excn:"點餐。"},
+   {korean:"진료를 받다",  chinese:"看診",     ex:"병원에서 진료를 받아요.", excn:"在醫院看診。"},
+   {korean:"출근하다",     chinese:"上班",     ex:"아침에 출근해요.", excn:"早上上班。"},
+   {korean:"퇴근하다",     chinese:"下班",     ex:"저녁에 퇴근해요.", excn:"傍晚下班。"},
+   {korean:"기다리다",     chinese:"等待",     ex:"버스를 기다려요.", excn:"等公車。"},
+   {korean:"구경하다",     chinese:"參觀/逛",  ex:"시장을 구경해요.", excn:"逛市場。"},
+   {korean:"쇼핑하다",     chinese:"購物",     ex:"명동에서 쇼핑해요.", excn:"在明洞購物。"},
+   {korean:"표를 끊다",    chinese:"買票",     ex:"영화표를 끊어요.", excn:"買電影票。"},
+   {korean:"사진을 찍다",  chinese:"拍照",     ex:"한강에서 사진을 찍어요.", excn:"在漢江拍照。"},
+   {korean:"예약하다",     chinese:"預約",     ex:"식당을 예약해요.", excn:"預約餐廳。"},
+   {korean:"신청하다",     chinese:"申請",       ex:"수업을 신청해요.", excn:"申請課程。"},
+   {korean:"빌리다",       chinese:"借",         ex:"책을 빌려요.", excn:"借書。"},
+   {korean:"보내다",       chinese:"寄送/發送",  ex:"편지를 보내요.", excn:"寄信。"},
+   {korean:"받다",         chinese:"收到",       ex:"선물을 받아요.", excn:"收到禮物。"},
+   {korean:"찾다",         chinese:"找/提領",    ex:"돈을 찾아요.", excn:"提領錢。"},
+   {korean:"마트",         chinese:"超市",       ex:"마트에서 장을 봐요.", excn:"在超市買菜。"},
+  
+  ],
+    sentences: [
+
+   {sentence:"밥을 먹___ 식당에 가요.",    answer:"으러", hint:"먹다(子音尾)→먹으러",    translation:"為了吃飯去餐廳。"},
+   {sentence:"책을 빌리___ 도서관에 가요.", answer:"러",  hint:"빌리다(母音尾)→빌리러",  translation:"為了借書去圖書館。"},
+   {sentence:"통장을 만들___ 은행에 가요.", answer:"러",  hint:"만들다(ㄹ尾)→만들러",    translation:"為了開帳戶去銀行。"},
+   {sentence:"장을 보___ 마트에 가요.",    answer:"러",   hint:"보다(母音尾)→보러",       translation:"為了買菜去超市。"},
+   {sentence:"진료를 받___ 병원에 가요.",  answer:"으러", hint:"받다(子音尾)→받으러",    translation:"為了看診去醫院。"},
+   {sentence:"사진을 찍___ 한강에 갔어요.", answer:"으러", hint:"찍다(子音尾)→찍으러",   translation:"為了拍照去了漢江。"},
+   {sentence:"돈을 찾___ ATM에 가요.",    answer:"으러", hint:"찾다(子音尾)→찾으러",    translation:"為了提款去ATM。"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1A-9", title: "조사 비교", subtitle: "助詞總整理",
+  desc: "이/가・은/는・을/를・에/에서 比較",
+  color: "#33691e",
+  grammar: [
+    {
+      name: "이/가 vs 은/는",
+      tag: "主格助詞 vs 主題助詞",
+      exp: "이/가 標記動作的主體（新資訊），은/는 標記談話主題（舊資訊/對比）。",
+      rules: [
+        "이/가：有尾音→이，無尾音→가（主格，新資訊）",
+        "은/는：有尾音→은，無尾音→는（主題，對比/舊資訊）"
+      ],
+      ex: [
+        { k: "고양이가 있어요.", c: "有貓。（主格，新資訊）", w: [{w:"고양이가",m:"貓〔主格〕"},{w:"있어요",m:"有"}] },
+        { k: "저는 학생이에요.", c: "我是學生。（主題）", w: [{w:"저는",m:"我〔主題〕"},{w:"학생이에요",m:"是學生"}] }
+      ]
+    },
+    {
+      name: "을/를 vs 에/에서",
+      tag: "受格 vs 場所助詞",
+      exp: "을/를 標記動詞受詞；에 表示方向或靜態位置；에서 表示動作進行場所。",
+      rules: [
+        "을/를：受格，有尾音→을，無尾音→를",
+        "에：方向（去哪裡）/ 靜態位置（存在於）",
+        "에서：動作場所（在哪裡做什麼）"
+      ],
+      ex: [
+        { k: "학교에 가요.", c: "去學校。（方向）", w: [{w:"학교에",m:"學校〔方向〕"},{w:"가요",m:"去"}] },
+        { k: "학교에서 공부해요.", c: "在學校讀書。（動作場所）", w: [{w:"학교에서",m:"在學校"},{w:"공부해요",m:"讀書"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"은/는",     chinese:"主題助詞",       ex:"저는 학생이에요.", excn:"我是學生。"},
+   {korean:"이/가",     chinese:"主語助詞",       ex:"고양이가 귀여워요.", excn:"貓咪很可愛。"},
+   {korean:"을/를",     chinese:"目的格助詞",     ex:"밥을 먹어요.", excn:"吃飯。"},
+   {korean:"에",        chinese:"方向/位置助詞",  ex:"학교에 가요.", excn:"去學校。"},
+   {korean:"에서",      chinese:"動作場所助詞",   ex:"학교에서 공부해요.", excn:"在學校讀書。"},
+   {korean:"도",        chinese:"也（添加）",     ex:"저도 가요.", excn:"我也去。"},
+   {korean:"만",        chinese:"只（限定）",     ex:"저만 알아요.", excn:"只有我知道。"},
+   {korean:"한테/에게", chinese:"給/向（人）",    ex:"친구한테 줘요.", excn:"給朋友。"},
+   {korean:"하고",      chinese:"和（口語）",     ex:"친구하고 가요.", excn:"和朋友去。"},
+   {korean:"(으)로",    chinese:"用/往（工具/方向）",ex:"버스로 가요.", excn:"搭公車去。"},
+   {korean:"의",        chinese:"的（所有格）",       ex:"제 친구의 가방이에요.", excn:"是我朋友的包包。"},
+   {korean:"부터",      chinese:"從（起點）",         ex:"지금부터 시작해요.", excn:"從現在開始。"},
+   {korean:"까지",      chinese:"到（終點）",         ex:"집까지 가요.", excn:"去到家。"},
+   {korean:"보다",      chinese:"比（比較）",         ex:"나는 언니보다 키가 커요.", excn:"我比姊姊高。"},
+   {korean:"밖에",      chinese:"只有/除了（否定）",  ex:"돈이 천 원밖에 없어요.", excn:"只剩一千元。"},
+  
+  ],
+    sentences: [
+
+   {sentence:"저___ 한국어를 공부해요.",      answer:"는",   hint:"저(無尾音)→는（主題）",   translation:"我學韓文。"},
+   {sentence:"지금 누구___ 왔어요?",          answer:"가",   hint:"누구(無尾音)→가（主語）", translation:"現在誰來了？"},
+   {sentence:"도서관___ 공부해요.",           answer:"에서", hint:"動作場所→에서",           translation:"在圖書館讀書。"},
+   {sentence:"학교___ 가요.",                 answer:"에",   hint:"移動方向→에",             translation:"去學校。"},
+   {sentence:"친구___ 선물을 줬어요.",        answer:"한테", hint:"給人方向→한테",           translation:"給了朋友禮物。"},
+   {sentence:"버스___ 학교에 가요.",          answer:"로",   hint:"工具/手段→(으)로",        translation:"搭公車去學校。"},
+   {sentence:"아침___ 저녁까지 공부해요.",    answer:"부터", hint:"起點→부터",               translation:"從早上讀書到晚上。"},
+   {sentence:"이 가방은 저___ 가방이에요.",   answer:"의",   hint:"所有格→의",               translation:"這包包是我的包包。"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1A-10", title: "뭐 드릴까요？", subtitle: "文化・點餐",
+  desc: "점원 대화・N 주세요（點餐表達）",
+  color: "#880e4f",
+  grammar: [
+    {
+      name: "N 주세요",
+      tag: "點餐/購物請求「請給我N」",
+      exp: "在餐廳或商店點餐、購物時使用。주다（給）的敬語命令形式。",
+      rules: [
+        "N（受格可省略） + 주세요",
+        "數量 + N + 주세요（加數量詞）",
+        "更禮貌：N 주시겠어요？"
+      ],
+      ex: [
+        { k: "아메리카노 한 잔 주세요.", c: "請給我一杯美式咖啡。", w: [{w:"아메리카노",m:"美式咖啡"},{w:"한 잔",m:"一杯"},{w:"주세요",m:"請給我"}] },
+        { k: "이거 얼마예요？", c: "這個多少錢？", w: [{w:"이거",m:"這個"},{w:"얼마",m:"多少錢"},{w:"예요",m:"是"}] }
+      ]
+    },
+    {
+      name: "韓國飲食文化",
+      tag: "文化補充",
+      exp: "韓國用餐禮儀與常見餐廳對話。",
+      rules: [
+        "韓國通常使用筷子和湯匙（젓가락과 숟가락）",
+        "長輩先動筷子再開始吃（어른 먼저）",
+        "잘 먹겠습니다（開動前）/ 잘 먹었습니다（吃完後）"
+      ],
+      ex: [
+        { k: "잘 먹겠습니다！", c: "我要開動了！", w: [{w:"잘",m:"好好地"},{w:"먹겠습니다",m:"要吃了"}] },
+        { k: "잘 먹었습니다！", c: "我吃飽了，謝謝！", w: [{w:"잘",m:"好好地"},{w:"먹었습니다",m:"吃了"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"안녕하세요",    chinese:"您好（敬語）",     ex:"선생님, 안녕하세요.", excn:"老師您好。"},
+   {korean:"안녕",          chinese:"你好（平語）",     ex:"안녕! 잘 지냈어?", excn:"你好！過得好嗎？"},
+   {korean:"감사합니다",    chinese:"謝謝（正式）",     ex:"도와주셔서 감사합니다.", excn:"謝謝您幫忙。"},
+   {korean:"고마워",        chinese:"謝謝（平語）",     ex:"고마워, 친구야.", excn:"謝謝你，朋友。"},
+   {korean:"죄송합니다",    chinese:"對不起（正式）",   ex:"늦어서 죄송합니다.", excn:"對不起我遲到了。"},
+   {korean:"미안해",        chinese:"對不起（平語）",   ex:"미안해, 늦었어.", excn:"對不起，我遲到了。"},
+   {korean:"괜찮아요",      chinese:"沒關係",           ex:"괜찮아요, 걱정 마세요.", excn:"沒關係，不用擔心。"},
+   {korean:"어서 오세요",   chinese:"歡迎光臨",         ex:"어서 오세요!", excn:"歡迎光臨！"},
+   {korean:"잘 지냈어요?",  chinese:"過得好嗎？",       ex:"오래간만에 잘 지냈어요?", excn:"好久不見，過得好嗎？"},
+   {korean:"오래간만이에요",chinese:"好久不見",         ex:"오래간만이에요!", excn:"好久不見！"},
+   {korean:"처음 뵙겠습니다",chinese:"初次見面",        ex:"처음 뵙겠습니다, 반갑습니다.", excn:"初次見面，很高興認識您。"},
+   {korean:"잘 부탁드립니다",chinese:"請多關照",        ex:"앞으로 잘 부탁드립니다.", excn:"以後請多關照。"},
+   {korean:"존댓말",        chinese:"敬語",               ex:"선생님께 존댓말을 해요.", excn:"對老師說敬語。"},
+   {korean:"반말",          chinese:"平語",               ex:"친구에게 반말을 해요.", excn:"對朋友說平語。"},
+   {korean:"나이",          chinese:"年齡",               ex:"나이가 몇 살이에요?", excn:"幾歲了？"},
+   {korean:"연세",          chinese:"年齡（敬語）",       ex:"연세가 어떻게 되세요?", excn:"您貴庚？"},
+   {korean:"이름",          chinese:"名字",               ex:"이름이 뭐예요?", excn:"您叫什麼名字？"},
+   {korean:"성함",          chinese:"名字（敬語）",       ex:"성함이 어떻게 되세요?", excn:"請問您貴姓？"},
+   {korean:"씨",            chinese:"先生/小姐（尊稱）", ex:"김민준 씨, 안녕하세요.", excn:"金敏俊先生，您好。"},
+   {korean:"님",            chinese:"尊稱後綴",           ex:"선생님, 감사합니다.", excn:"老師，謝謝。"},
+  
+  ],
+    sentences: [
+
+   {sentence:"선생님, 안녕하___.",    answer:"세요",   hint:"안녕하세요（敬語）",     translation:"老師您好。"},
+   {sentence:"처음 뵙겠습니___.",     answer:"다",     hint:"처음 뵙겠습니다（格式）", translation:"初次見面。"},
+   {sentence:"잘 부탁드립니___.",     answer:"다",     hint:"잘 부탁드립니다（格式）", translation:"請多關照。"},
+   {sentence:"오래간만이___.",        answer:"에요",   hint:"오래간만이에요（母音尾）",translation:"好久不見。"},
+   {sentence:"감사합니___.",          answer:"다",     hint:"감사합니다（格式敬語）",  translation:"謝謝。"},
+   {sentence:"성함이 어떻게 되___?",  answer:"세요",   hint:"되다→되시다→되세요（敬語）",translation:"請問您貴姓？"},
+   {sentence:"죄송합니___.",          answer:"다",     hint:"죄송합니다（格式）",      translation:"對不起。"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1B-1", title: "어떻게 생각해요？", subtitle: "意見表達",
+  desc: "ㅂ 不規則・안 否定",
+  color: "#e65100",
+  grammar: [
+    {
+      name: "ㅂ 不規則活用",
+      tag: "ㅂ 不規則",
+      exp: "語幹末尾為 ㅂ 的動詞/形容詞，接母音語尾時 ㅂ 變為 우（接 어요 → 워요）。",
+      rules: [
+        "ㅂ + 아/어요 → 우 + 어요 = 워요",
+        "곱다→고워요，돕다→도와요（例外，ㅏ）",
+        "입다（穿衣）等少數規則 ㅂ 不受影響"
+      ],
+      ex: [
+        { k: "날씨가 더워요.", c: "天氣很熱。", w: [{w:"날씨가",m:"天氣〔主〕"},{w:"더워요",m:"熱（덥다）"}] },
+        { k: "이 음식은 매워요.", c: "這道菜很辣。", w: [{w:"이 음식은",m:"這道菜〔主〕"},{w:"매워요",m:"辣（맵다）"}] }
+      ]
+    },
+    {
+      name: "안 V/A",
+      tag: "短型否定「不…」",
+      exp: "在動詞或形容詞前加 안，表示短型否定「不…」。하다 動詞用 안 하다（分開）。",
+      rules: [
+        "안 + 一般動詞/形容詞",
+        "하다 動詞：N + 안 하다（分開，不連寫）",
+        "안 = 口語，지 않다 = 正式/書面"
+      ],
+      ex: [
+        { k: "저는 술을 안 마셔요.", c: "我不喝酒。", w: [{w:"저는",m:"我〔主題〕"},{w:"술을",m:"酒〔受〕"},{w:"안",m:"不"},{w:"마셔요",m:"喝"}] },
+        { k: "오늘은 공부 안 해요.", c: "今天不讀書。", w: [{w:"오늘은",m:"今天〔主題〕"},{w:"공부",m:"讀書"},{w:"안",m:"不"},{w:"해요",m:"做"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"봄",       chinese:"春天",   ex:"봄이 따뜻해요.", excn:"春天溫暖。"},
+   {korean:"여름",     chinese:"夏天",   ex:"여름에 수영해요.", excn:"夏天游泳。"},
+   {korean:"가을",     chinese:"秋天",   ex:"가을이 예뻐요.", excn:"秋天很美。"},
+   {korean:"겨울",     chinese:"冬天",   ex:"겨울에 눈이 와요.", excn:"冬天下雪。"},
+   {korean:"맑다",     chinese:"晴朗",   ex:"오늘 날씨가 맑아요.", excn:"今天天氣晴朗。"},
+   {korean:"흐리다",   chinese:"陰天",   ex:"날씨가 흐려요.", excn:"天氣陰沉。"},
+   {korean:"비가 오다",chinese:"下雨",   ex:"오늘 비가 와요.", excn:"今天下雨。"},
+   {korean:"눈이 오다",chinese:"下雪",   ex:"어제 눈이 왔어요.", excn:"昨天下了雪。"},
+   {korean:"시원하다", chinese:"涼爽",   ex:"바람이 시원해요.", excn:"風很涼爽。"},
+   {korean:"따뜻하다", chinese:"溫暖",   ex:"날씨가 따뜻해요.", excn:"天氣溫暖。"},
+   {korean:"쌀쌀하다", chinese:"寒涼",   ex:"아침이 쌀쌀해요.", excn:"早上寒涼。"},
+   {korean:"덥다",     chinese:"熱",     ex:"여름에 더워요.", excn:"夏天很熱。"},
+   {korean:"춥다",     chinese:"冷",     ex:"겨울에 추워요.", excn:"冬天很冷。"},
+   {korean:"맵다",     chinese:"辣",     ex:"이 음식이 매워요.", excn:"這食物很辣。"},
+   {korean:"아름답다", chinese:"美麗",   ex:"한국이 아름다워요.", excn:"韓國很美麗。"},
+   {korean:"가볍다",   chinese:"輕",     ex:"이 가방이 가벼워요.", excn:"這包包很輕。"},
+   {korean:"무겁다",   chinese:"重",     ex:"짐이 무거워요.", excn:"行李很重。"},
+   {korean:"귀엽다",   chinese:"可愛",     ex:"강아지가 귀여워요.", excn:"狗狗很可愛。"},
+   {korean:"날씨",     chinese:"天氣",     ex:"날씨가 좋아요.", excn:"天氣很好。"},
+   {korean:"바람",     chinese:"風",       ex:"바람이 강해요.", excn:"風很強。"},
+   {korean:"태풍",     chinese:"颱風",     ex:"태풍이 와요.", excn:"颱風來了。"},
+   {korean:"안개",     chinese:"霧",       ex:"안개가 많아요.", excn:"霧很濃。"},
+   {korean:"습하다",   chinese:"潮濕",     ex:"여름에 습해요.", excn:"夏天潮濕。"},
+   {korean:"건조하다", chinese:"乾燥",     ex:"겨울에 건조해요.", excn:"冬天乾燥。"},
+   {korean:"최고 기온",chinese:"最高氣溫", ex:"최고 기온이 삼십 도예요.", excn:"最高氣溫是三十度。"},
+   {korean:"최저 기온",chinese:"最低氣溫", ex:"최저 기온이 영하예요.", excn:"最低氣溫是零下。"},
+   {korean:"영하",     chinese:"零下",     ex:"영하 십 도예요.", excn:"是零下十度。"},
+  
+  ],
+    sentences: [
+
+   {sentence:"오늘 날씨가 추___.",     answer:"워요", hint:"춥다→추워요（ㅂ불규칙）",    translation:"今天天氣很冷。"},
+   {sentence:"여름은 정말 더___.",     answer:"워요", hint:"덥다→더워요（ㅂ불규칙）",    translation:"夏天真的很熱。"},
+   {sentence:"이 음식이 많이 매___.",  answer:"워요", hint:"맵다→매워요（ㅂ불규칙）",    translation:"這食物很辣。"},
+   {sentence:"한국 가을은 아름다___.", answer:"워요", hint:"아름답다→아름다워요（ㅂ불규칙）",translation:"韓國的秋天很美麗。"},
+   {sentence:"오늘 날씨가 흐리___.",   answer:"어요", hint:"흐리다→흐려요",              translation:"今天天氣陰沉。"},
+   {sentence:"봄은 따뜻하___.",        answer:"여요", hint:"따뜻하다→따뜻해요",          translation:"春天很溫暖。"},
+   {sentence:"이 가방이 가벼___.",     answer:"워요", hint:"가볍다→가벼워요（ㅂ불규칙）", translation:"這包包很輕。"},
+   {sentence:"강아지가 정말 귀여___.", answer:"워요", hint:"귀엽다→귀여워요（ㅂ불규칙）", translation:"狗狗真的很可愛。"},
+   {sentence:"오늘 바람이 강하___.",   answer:"여요", hint:"강하다→강해요",               translation:"今天風很強。"},
+   {sentence:"겨울에 많이 건조하___.", answer:"여요", hint:"건조하다→건조해요",           translation:"冬天很乾燥。"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1B-2", title: "어디에 있어요？", subtitle: "位置・請求",
+  desc: "기준에（位置基準）・V-아/어 주다（幫我做）",
+  color: "#1565c0",
+  grammar: [
+    {
+      name: "N 기준에 / 位置詞",
+      tag: "空間位置表達",
+      exp: "以某物為基準表達位置，常搭配 위/아래/앞/뒤/옆/안/밖 等位置名詞。",
+      rules: [
+        "N 위에（…上面）／아래에（…下面）",
+        "N 앞에（…前面）／뒤에（…後面）",
+        "N 옆에（…旁邊）／안에（…裡面）／밖에（…外面）"
+      ],
+      ex: [
+        { k: "책상 위에 책이 있어요.", c: "書桌上面有書。", w: [{w:"책상 위에",m:"書桌上面"},{w:"책이",m:"書〔主〕"},{w:"있어요",m:"有"}] },
+        { k: "가방 안에 지갑이 있어요.", c: "包包裡面有錢包。", w: [{w:"가방 안에",m:"包包裡面"},{w:"지갑이",m:"錢包〔主〕"},{w:"있어요",m:"有"}] }
+      ]
+    },
+    {
+      name: "V-아/어 주세요",
+      tag: "請求「請幫我…」",
+      exp: "請求他人為自己做某事。주다（給）的應用，表示「幫我做…」的請求。",
+      rules: [
+        "語幹末母音 ㅏ/ㅗ → 아 주세요",
+        "其他母音 → 어 주세요",
+        "하다 → 해 주세요"
+      ],
+      ex: [
+        { k: "천천히 말해 주세요.", c: "請說慢一點。", w: [{w:"천천히",m:"慢慢地"},{w:"말해",m:"說"},{w:"주세요",m:"請幫我"}] },
+        { k: "도와 주세요.", c: "請幫我！", w: [{w:"도와",m:"幫（돕다）"},{w:"주세요",m:"請"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"배추",    chinese:"白菜",    ex:"배추로 김치를 만들어요.", excn:"用白菜做泡菜。"},
+   {korean:"깻잎",    chinese:"芝麻葉",  ex:"깻잎이 맛있어요.", excn:"芝麻葉很好吃。"},
+   {korean:"무",      chinese:"白蘿蔔",  ex:"무를 사요.", excn:"買白蘿蔔。"},
+   {korean:"오이",    chinese:"小黃瓜",  ex:"오이가 싱싱해요.", excn:"小黃瓜很新鮮。"},
+   {korean:"상추",    chinese:"生菜",    ex:"상추에 싸 먹어요.", excn:"用生菜包著吃。"},
+   {korean:"고추",    chinese:"辣椒",    ex:"고추가 매워요.", excn:"辣椒很辣。"},
+   {korean:"감자",    chinese:"馬鈴薯",  ex:"감자를 삶아요.", excn:"煮馬鈴薯。"},
+   {korean:"버섯",    chinese:"香菇",    ex:"버섯이 맛있어요.", excn:"香菇很好吃。"},
+   {korean:"양파",    chinese:"洋蔥",    ex:"양파를 썰어요.", excn:"切洋蔥。"},
+   {korean:"마늘",    chinese:"大蒜",    ex:"마늘이 많아요.", excn:"大蒜很多。"},
+   {korean:"당근",    chinese:"紅蘿蔔",  ex:"당근이 달아요.", excn:"紅蘿蔔甜甜的。"},
+   {korean:"사과",    chinese:"蘋果",    ex:"사과를 먹어요.", excn:"吃蘋果。"},
+   {korean:"바나나",  chinese:"香蕉",    ex:"바나나가 맛있어요.", excn:"香蕉很好吃。"},
+   {korean:"포도",    chinese:"葡萄",    ex:"포도가 달아요.", excn:"葡萄很甜。"},
+   {korean:"배",      chinese:"水梨",    ex:"배가 시원해요.", excn:"水梨很清甜。"},
+   {korean:"수박",    chinese:"西瓜",    ex:"수박이 커요.", excn:"西瓜很大。"},
+   {korean:"딸기",    chinese:"草莓",    ex:"딸기가 빨개요.", excn:"草莓很紅。"},
+   {korean:"귤",      chinese:"橘子",    ex:"귤이 달아요.", excn:"橘子很甜。"},
+   {korean:"키위",    chinese:"奇異果",  ex:"키위를 먹어요.", excn:"吃奇異果。"},
+   {korean:"토마토",  chinese:"番茄",    ex:"토마토가 빨개요.", excn:"番茄很紅。"},
+   {korean:"파",       chinese:"蔥",        ex:"파를 썰어요.", excn:"切蔥。"},
+   {korean:"시금치",   chinese:"菠菜",      ex:"시금치를 데쳐요.", excn:"燙菠菜。"},
+   {korean:"콩나물",   chinese:"豆芽",      ex:"콩나물을 볶아요.", excn:"炒豆芽。"},
+   {korean:"브로콜리", chinese:"花椰菜",    ex:"브로콜리가 건강해요.", excn:"花椰菜很健康。"},
+   {korean:"십 원",    chinese:"10韓元",    ex:"십 원이에요.", excn:"是十元。"},
+   {korean:"백 원",    chinese:"100韓元",   ex:"백 원짜리예요.", excn:"是百元幣。"},
+   {korean:"천 원",    chinese:"1000韓元",  ex:"천 원이에요.", excn:"是一千元。"},
+   {korean:"만 원",    chinese:"10000韓元", ex:"만 원 주세요.", excn:"請給我一萬元。"},
+   {korean:"거스름돈", chinese:"找零",      ex:"거스름돈 받아요.", excn:"收找零。"},
+   {korean:"영수증",   chinese:"收據",      ex:"영수증 주세요.", excn:"請給我收據。"},
+   {korean:"싱싱하다", chinese:"新鮮",      ex:"오늘 채소가 싱싱해요.", excn:"今天蔬菜很新鮮。"},
+   {korean:"달다",     chinese:"甜",        ex:"이 사과가 달아요.", excn:"這蘋果很甜。"},
+  
+  ],
+    sentences: [
+
+   {sentence:"사과가 한 개___ 이천 원이에요.", answer:"에",  hint:"N에 금액：每N多少錢",        translation:"蘋果一個兩千元。"},
+   {sentence:"딸기가 한 박스___ 오천 원이에요.", answer:"에", hint:"N에 금액",                   translation:"草莓一盒五千元。"},
+   {sentence:"수박이 한 통___ 만 원이에요.",    answer:"에",  hint:"N에 금액",                   translation:"西瓜一個一萬元。"},
+   {sentence:"감자가 얼마___?",                answer:"예요", hint:"얼마예요（母音尾）",           translation:"馬鈴薯多少錢？"},
+   {sentence:"이 오이 세 개___ 천 원이에요.",  answer:"에",  hint:"N에 금액",                   translation:"這小黃瓜三條一千元。"},
+   {sentence:"오늘 채소가 정말 싱싱하___.",    answer:"여요", hint:"싱싱하다→싱싱해요",           translation:"今天蔬菜真的很新鮮。"},
+   {sentence:"이 딸기가 아주 달___.",          answer:"아요", hint:"달다(ㅏ語幹)→달아요",         translation:"這草莓非常甜。"},
+   {sentence:"거스름돈 주___.",               answer:"세요", hint:"주다→주세요（請給）",          translation:"請給我找零。"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1B-3", title: "어디로 갈까요？", subtitle: "提議・ㄷ不規則",
+  desc: "ㄷ 不規則・V-(으)ㄹ까요？",
+  color: "#4a148c",
+  grammar: [
+    {
+      name: "ㄷ 不規則活用",
+      tag: "ㄷ 不規則",
+      exp: "語幹末尾為 ㄷ 的動詞，接母音語尾時 ㄷ 變為 ㄹ。形容詞中的 ㄷ 不規則較少。",
+      rules: [
+        "ㄷ + 母音語尾 → ㄷ 變 ㄹ",
+        "듣다→들어요（聽）、걷다→걸어요（走）",
+        "닫다（關）等少數規則 ㄷ 不變"
+      ],
+      ex: [
+        { k: "음악을 들어요.", c: "聽音樂。", w: [{w:"음악을",m:"音樂〔受〕"},{w:"들어요",m:"聽（듣다）"}] },
+        { k: "공원에서 걸어요.", c: "在公園散步。", w: [{w:"공원에서",m:"在公園"},{w:"걸어요",m:"走（걷다）"}] }
+      ]
+    },
+    {
+      name: "V-(으)ㄹ까요？",
+      tag: "提議/商量「我們…好嗎？」",
+      exp: "向對方提議或商量，「要不要…？」或「我們…好嗎？」。",
+      rules: [
+        "語幹末有尾音 → 을까요？",
+        "語幹末無尾音 → ㄹ까요？",
+        "ㄹ 結尾語幹直接加 까요？"
+      ],
+      ex: [
+        { k: "같이 영화를 볼까요？", c: "要一起看電影嗎？", w: [{w:"같이",m:"一起"},{w:"영화를",m:"電影〔受〕"},{w:"볼까요",m:"要看嗎？"}] },
+        { k: "여기서 먹을까요？", c: "在這裡吃好嗎？", w: [{w:"여기서",m:"在這裡"},{w:"먹을까요",m:"要吃好嗎？"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"등산",     chinese:"爬山",   ex:"주말에 등산해요.", excn:"週末爬山。"},
+   {korean:"축구",     chinese:"足球",   ex:"축구를 좋아해요.", excn:"喜歡足球。"},
+   {korean:"농구",     chinese:"籃球",   ex:"농구를 해요.", excn:"打籃球。"},
+   {korean:"야구",     chinese:"棒球",   ex:"야구를 봐요.", excn:"看棒球。"},
+   {korean:"배드민턴", chinese:"羽毛球", ex:"배드민턴을 쳐요.", excn:"打羽毛球。"},
+   {korean:"테니스",   chinese:"網球",   ex:"테니스를 배워요.", excn:"學網球。"},
+   {korean:"스키",     chinese:"滑雪",   ex:"겨울에 스키를 타요.", excn:"冬天滑雪。"},
+   {korean:"스케이트", chinese:"溜冰",   ex:"스케이트를 타요.", excn:"溜冰。"},
+   {korean:"수영",     chinese:"游泳",   ex:"여름에 수영해요.", excn:"夏天游泳。"},
+   {korean:"독서",     chinese:"閱讀",   ex:"독서를 좋아해요.", excn:"喜歡閱讀。"},
+   {korean:"그림",     chinese:"畫畫",   ex:"그림을 그려요.", excn:"畫畫。"},
+   {korean:"춤",       chinese:"舞蹈",   ex:"춤을 춰요.", excn:"跳舞。"},
+   {korean:"음악",     chinese:"音樂",   ex:"음악을 들어요.", excn:"聽音樂。"},
+   {korean:"듣다",     chinese:"聽",       ex:"음악을 들어요.", excn:"聽音樂。（ㄷ불규칙）"},
+   {korean:"걷다",     chinese:"走路",     ex:"공원을 걸어요.", excn:"在公園散步。（ㄷ불규칙）"},
+   {korean:"묻다",     chinese:"詢問/問",  ex:"길을 물어요.", excn:"問路。（ㄷ불규칙）"},
+   {korean:"여행",     chinese:"旅行",     ex:"여행을 좋아해요.", excn:"喜歡旅行。"},
+   {korean:"노래",     chinese:"歌/唱歌",  ex:"노래를 잘 해요.", excn:"歌唱得好。"},
+   {korean:"게임",     chinese:"遊戲",     ex:"게임을 해요.", excn:"玩遊戲。"},
+   {korean:"낚시",     chinese:"釣魚",     ex:"낚시를 좋아해요.", excn:"喜歡釣魚。"},
+   {korean:"취미",     chinese:"嗜好",     ex:"취미가 뭐예요?", excn:"嗜好是什麼？"},
+  
+  ],
+    sentences: [
+
+   {sentence:"음악을 들___.",           answer:"어요", hint:"듣다→들어요（ㄷ불규칙）",   translation:"聽音樂。"},
+   {sentence:"공원에서 걸___.",          answer:"어요", hint:"걷다→걸어요（ㄷ불규칙）",   translation:"在公園散步。"},
+   {sentence:"주말에 등산을 하___.",     answer:"여요", hint:"하다→해요",                 translation:"週末爬山。"},
+   {sentence:"저는 수영을 좋아하___.",   answer:"여요", hint:"하다→해요",                 translation:"我喜歡游泳。"},
+   {sentence:"친구한테 길을 물___.",     answer:"어요", hint:"묻다→물어요（ㄷ불규칙）",   translation:"向朋友問路。"},
+   {sentence:"매일 한강에서 걷___.",     answer:"어요", hint:"걷다→걸어요（ㄷ불규칙）",   translation:"每天在漢江散步。"},
+   {sentence:"같이 축구를 할___?",       answer:"까요", hint:"V(으)ㄹ까요？ 提議/疑問",   translation:"要不要一起踢足球？"},
+   {sentence:"우리 같이 노래를 들___?",  answer:"을까요",hint:"듣다→들→들을까요（ㄷ불규칙）",translation:"我們要不要一起聽歌？"},
+   {sentence:"취미가 뭐___?",           answer:"예요",  hint:"뭐(母音尾)→예요",           translation:"嗜好是什麼？"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1B-4", title: "도 있어요？", subtitle: "도・만・으시",
+  desc: "도（也）・만（只）・（으）시（敬語）",
+  color: "#006064",
+  grammar: [
+    {
+      name: "도 / 만",
+      tag: "限定助詞「也」/「只」",
+      exp: "도 表示「也」，替換主格/受格助詞；만 表示「只有」，也可替換或附加在名詞後。",
+      rules: [
+        "도：接在名詞後，替換 이/가、을/를（也…）",
+        "만：接在名詞後，表示「只有…」",
+        "도만 可合用：「只有…也」（較少見）"
+      ],
+      ex: [
+        { k: "저도 학생이에요.", c: "我也是學生。", w: [{w:"저도",m:"我也"},{w:"학생이에요",m:"是學生"}] },
+        { k: "물만 마셔요.", c: "只喝水。", w: [{w:"물만",m:"只有水"},{w:"마셔요",m:"喝"}] }
+      ]
+    },
+    {
+      name: "V/A-(으)시-",
+      tag: "主語敬語「（長輩）…」",
+      exp: "在動詞或形容詞語幹後加入 -(으)시-，表示動作主語是長輩或需要尊重的對象。",
+      rules: [
+        "語幹末有尾音 → 으시 + 어요 = 으세요",
+        "語幹末無尾音 → 시 + 어요 = 세요",
+        "ㄹ 結尾：ㄹ 脫落 + 세요"
+      ],
+      ex: [
+        { k: "선생님이 가세요.", c: "老師去（敬語）。", w: [{w:"선생님이",m:"老師〔主〕"},{w:"가세요",m:"去（敬語）"}] },
+        { k: "할머니께서 오세요.", c: "奶奶來（敬語）。", w: [{w:"할머니께서",m:"奶奶〔主格敬〕"},{w:"오세요",m:"來（敬語）"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"할아버지", chinese:"爺爺/外公",   ex:"할아버지가 건강해요.", excn:"爺爺很健康。"},
+   {korean:"할머니",   chinese:"奶奶/外婆",   ex:"할머니가 요리해요.", excn:"奶奶做菜。"},
+   {korean:"아버지",   chinese:"父親",         ex:"아버지는 회사에 다녀요.", excn:"父親在公司上班。"},
+   {korean:"어머니",   chinese:"母親",         ex:"어머니가 바빠요.", excn:"母親很忙。"},
+   {korean:"아빠",     chinese:"爸爸（親切）", ex:"아빠, 사랑해요.", excn:"爸爸，我愛你。"},
+   {korean:"엄마",     chinese:"媽媽（親切）", ex:"엄마, 밥 먹어요.", excn:"媽媽，吃飯了。"},
+   {korean:"오빠",     chinese:"哥哥（女稱）", ex:"오빠가 멋있어요.", excn:"哥哥很帥。"},
+   {korean:"형",       chinese:"哥哥（男稱）", ex:"형이 대학생이에요.", excn:"哥哥是大學生。"},
+   {korean:"언니",     chinese:"姊姊（女稱）", ex:"언니가 예뻐요.", excn:"姊姊很漂亮。"},
+   {korean:"누나",     chinese:"姊姊（男稱）", ex:"누나가 착해요.", excn:"姊姊很善良。"},
+   {korean:"남동생",   chinese:"弟弟",         ex:"남동생이 어려요.", excn:"弟弟很小。"},
+   {korean:"여동생",   chinese:"妹妹",         ex:"여동생이 귀여워요.", excn:"妹妹很可愛。"},
+   {korean:"고모",     chinese:"姑姑",         ex:"고모가 서울에 살아요.", excn:"姑姑住在首爾。"},
+   {korean:"이모",     chinese:"阿姨",         ex:"이모가 친절해요.", excn:"阿姨很親切。"},
+   {korean:"삼촌",     chinese:"叔叔/舅舅",   ex:"삼촌이 재미있어요.", excn:"叔叔很有趣。"},
+   {korean:"사촌",     chinese:"堂/表兄弟姊妹",ex:"사촌이 많아요.", excn:"堂表兄弟姊妹很多。"},
+   {korean:"남편",     chinese:"丈夫",         ex:"남편이 요리해요.", excn:"丈夫做菜。"},
+   {korean:"아내",     chinese:"妻子",         ex:"아내가 예뻐요.", excn:"妻子很漂亮。"},
+   {korean:"아들",       chinese:"兒子",           ex:"아들이 학생이에요.", excn:"兒子是學生。"},
+   {korean:"딸",         chinese:"女兒",           ex:"딸이 귀여워요.", excn:"女兒很可愛。"},
+   {korean:"가족",       chinese:"家人/家族",      ex:"가족이 몇 명이에요?", excn:"家人有幾個？"},
+   {korean:"부모님",     chinese:"父母（敬稱）",   ex:"부모님이 건강하세요.", excn:"父母很健康。"},
+   {korean:"형제",       chinese:"兄弟",           ex:"형제가 있어요?", excn:"有兄弟嗎？"},
+   {korean:"자매",       chinese:"姊妹",           ex:"자매가 두 명 있어요.", excn:"有兩個姊妹。"},
+   {korean:"외동",       chinese:"獨生子/女",      ex:"저는 외동이에요.", excn:"我是獨生子。"},
+   {korean:"결혼하다",   chinese:"結婚",           ex:"언니가 결혼했어요.", excn:"姊姊結婚了。"},
+   {korean:"살다",       chinese:"住/生活",        ex:"서울에 살아요.", excn:"住在首爾。"},
+   {korean:"직업",       chinese:"職業",           ex:"직업이 뭐예요?", excn:"職業是什麼？"},
+  
+  ],
+    sentences: [
+
+   {sentence:"우리 가족은 모두 다섯 명이___.",  answer:"에요", hint:"명이에요",                   translation:"我們家共五個人。"},
+   {sentence:"저는 오빠가 한 명 있___.",        answer:"어요", hint:"있다→있어요",                translation:"我有一個哥哥。"},
+   {sentence:"할머니는 요리를 잘 하___.",       answer:"세요", hint:"하다→하시다→하세요（敬語）",  translation:"奶奶擅長做菜。"},
+   {sentence:"아버지는 회사에 다니___.",        answer:"세요", hint:"다니다→다니시다→다니세요（敬語）",translation:"父親在公司上班。"},
+   {sentence:"남동생은 대학교에 다니___.",      answer:"어요", hint:"다니다→다녀요（非敬語）",     translation:"弟弟在大學讀書。"},
+   {sentence:"저___ 언니가 있어요.",           answer:"도",   hint:"도＝也",                    translation:"我也有姊姊。"},
+   {sentence:"우리 어머니___ 요리를 잘 해요.", answer:"만",   hint:"만＝只有",                  translation:"只有我媽媽擅長做菜。"},
+   {sentence:"할아버지는 서울에 사___.",        answer:"세요", hint:"살다→사시다→사세요（敬語）",   translation:"爺爺住在首爾。"},
+   {sentence:"부모님이 건강하___.",            answer:"세요", hint:"건강하다→건강하시다→건강하세요",translation:"父母很健康。"},
+   {sentence:"언니는 결혼했___.",              answer:"어요", hint:"결혼하다→결혼했어요（過去）",  translation:"姊姊結婚了。"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1B-5", title: "한번 해 봐요！", subtitle: "嘗試・並列",
+  desc: "V-아/어 보다（試著做）・V-고 V（並列動作）",
+  color: "#b71c1c",
+  grammar: [
+    {
+      name: "V-아/어 보다",
+      tag: "嘗試「試著…/…看看」",
+      exp: "表示「試著做…看看」，보다（看）與本動詞結合，表示嘗試的語感。",
+      rules: [
+        "語幹末母音 ㅏ/ㅗ → 아 보다",
+        "其他母音 → 어 보다",
+        "하다 → 해 보다",
+        "請求形：-아/어 보세요"
+      ],
+      ex: [
+        { k: "한국 음식을 먹어 보세요.", c: "試試看韓國料理。", w: [{w:"한국 음식을",m:"韓國料理〔受〕"},{w:"먹어",m:"吃"},{w:"보세요",m:"試試看"}] },
+        { k: "이 옷을 입어 봤어요.", c: "試穿了這件衣服。", w: [{w:"이 옷을",m:"這件衣服〔受〕"},{w:"입어",m:"穿"},{w:"봤어요",m:"試了"}] }
+      ]
+    },
+    {
+      name: "V-고 V",
+      tag: "動作並列「…然後…」",
+      exp: "連接兩個動作，表示動作的並列或先後順序。語幹直接加 고，不受母音規則影響。",
+      rules: [
+        "V語幹 + 고 + V（固定形式，無不規則）",
+        "表示先後：先做前面再做後面",
+        "表示並列：同時或無特定順序"
+      ],
+      ex: [
+        { k: "밥을 먹고 커피를 마셔요.", c: "吃飯然後喝咖啡。", w: [{w:"밥을",m:"飯〔受〕"},{w:"먹고",m:"吃然後"},{w:"커피를",m:"咖啡〔受〕"},{w:"마셔요",m:"喝"}] },
+        { k: "음악을 듣고 공부해요.", c: "聽音樂然後讀書。", w: [{w:"음악을",m:"音樂〔受〕"},{w:"듣고",m:"聽然後"},{w:"공부해요",m:"讀書"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"신촌",       chinese:"新村",       ex:"신촌에서 놀아요.", excn:"在新村玩。"},
+   {korean:"청계천",     chinese:"清溪川",     ex:"청계천을 걸어요.", excn:"在清溪川散步。"},
+   {korean:"한강공원",   chinese:"漢江公園",   ex:"한강공원에서 쉬어요.", excn:"在漢江公園休息。"},
+   {korean:"인사동",     chinese:"仁寺洞",     ex:"인사동에서 구경해요.", excn:"在仁寺洞逛逛。"},
+   {korean:"경복궁",     chinese:"景福宮",     ex:"경복궁에 가 봤어요.", excn:"去過景福宮。"},
+   {korean:"창덕궁",     chinese:"昌德宮",     ex:"창덕궁이 아름다워요.", excn:"昌德宮很美麗。"},
+   {korean:"남이섬",     chinese:"南怡島",     ex:"남이섬에 가고 싶어요.", excn:"想去南怡島。"},
+   {korean:"제주도",     chinese:"濟州島",     ex:"제주도가 예뻐요.", excn:"濟州島很美。"},
+   {korean:"명동",       chinese:"明洞",       ex:"명동에서 쇼핑해요.", excn:"在明洞購物。"},
+   {korean:"홍대",       chinese:"弘大",       ex:"홍대에 자주 가요.", excn:"常去弘大。"},
+   {korean:"이태원",     chinese:"梨泰院",     ex:"이태원에서 먹어요.", excn:"在梨泰院吃飯。"},
+   {korean:"북촌",       chinese:"北村",       ex:"북촌에서 사진을 찍어요.", excn:"在北村拍照。"},
+   {korean:"동대문",     chinese:"東大門",     ex:"동대문에서 쇼핑해요.", excn:"在東大門購物。"},
+   {korean:"남산타워",   chinese:"南山塔",     ex:"남산타워에 가 봤어요.", excn:"去過南山塔。"},
+   {korean:"한옥마을",   chinese:"韓屋村",     ex:"한옥마을이 예뻐요.", excn:"韓屋村很漂亮。"},
+   {korean:"가 보다",    chinese:"去看看",     ex:"한번 가 봐요.", excn:"去看看吧。"},
+   {korean:"먹어 보다",  chinese:"嘗嘗看",     ex:"이거 먹어 봐요.", excn:"嘗嘗看這個。"},
+   {korean:"입어 보다",  chinese:"試穿看看",   ex:"이 옷 입어 봐요.", excn:"試穿這件衣服。"},
+   {korean:"타 보다",    chinese:"搭乘看看",   ex:"지하철을 타 봐요.", excn:"搭搭看地鐵。"},
+   {korean:"해 보다",    chinese:"試試看",     ex:"한번 해 봐요.", excn:"試試看。"},
+   {korean:"찍어 보다",  chinese:"拍拍看",     ex:"사진을 찍어 봐요.", excn:"試著拍照。"},
+  
+  ],
+    sentences: [
+
+   {sentence:"경복궁에 가 보___.",       answer:"았어요", hint:"가 봤어요（過去經驗）",       translation:"去過景福宮了。"},
+   {sentence:"삼겹살을 먹어 보___.",     answer:"았어요", hint:"먹어 봤어요（過去經驗）",     translation:"嘗過五花肉了。"},
+   {sentence:"한국 드라마를 봐 보___.",  answer:"았어요", hint:"봐 봤어요（過去經驗）",       translation:"看過韓劇了。"},
+   {sentence:"제주도에 꼭 가 보___.",    answer:"세요",   hint:"가 보세요（建議）",           translation:"請一定要去濟州島看看。"},
+   {sentence:"인사동에 한번 가 보___.",  answer:"세요",   hint:"가 보세요（建議）",           translation:"請去仁寺洞看看。"},
+   {sentence:"이 음식 먹어 보___?",      answer:"았어요", hint:"먹어 봤어요？（有沒有經驗）", translation:"嘗過這個食物嗎？"},
+   {sentence:"지하철을 타 보___.",       answer:"았어요", hint:"타 봤어요（過去經驗）",       translation:"搭過地鐵了。"},
+   {sentence:"남산타워에서 사진을 찍어 보___.", answer:"세요", hint:"찍어 보세요（建議）",   translation:"請在南山塔拍照看看。"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1C1-3", title: "뭐 하는 사람이에요？", subtitle: "關係子句",
+  desc: "V-는 N（現在式關係子句）・고 싶다・-(으)면",
+  color: "#1a237e",
+  grammar: [
+    {
+      name: "V-는 N",
+      tag: "動詞現在式關係子句「正在/習慣性…的N」",
+      exp: "動詞語幹加 -는，修飾後面的名詞，表示「正在做…的N」或「習慣性做…的N」。",
+      rules: [
+        "動詞語幹 + 는 + N",
+        "ㄹ 結尾語幹：ㄹ 脫落 + 는",
+        "形容詞用 -(으)ㄴ N（另一規則）"
+      ],
+      ex: [
+        { k: "한국어를 공부하는 학생이에요.", c: "是學韓語的學生。", w: [{w:"한국어를",m:"韓語〔受〕"},{w:"공부하는",m:"學習的"},{w:"학생이에요",m:"是學生"}] },
+        { k: "저기서 자는 사람이 누구예요？", c: "在那裡睡覺的人是誰？", w: [{w:"저기서",m:"在那裡"},{w:"자는",m:"睡覺的"},{w:"사람이",m:"人〔主〕"},{w:"누구예요",m:"是誰"}] }
+      ]
+    },
+    {
+      name: "V-고 싶다",
+      tag: "願望「想要…」",
+      exp: "表示說話者自己的願望或欲求「想要做…」。第三人稱用 -고 싶어하다。",
+      rules: [
+        "V語幹 + 고 싶다（싶어요）",
+        "第一人稱：저는 V-고 싶어요.",
+        "第三人稱：V-고 싶어해요."
+      ],
+      ex: [
+        { k: "한국에 가고 싶어요.", c: "想去韓國。", w: [{w:"한국에",m:"韓國〔方向〕"},{w:"가고",m:"去（並列）"},{w:"싶어요",m:"想"}] }
+      ]
+    },
+    {
+      name: "V/A-(으)면",
+      tag: "條件「如果…的話」",
+      exp: "表示假設或條件，「如果…的話，（就）…」。",
+      rules: [
+        "語幹末有尾音 → 으면",
+        "語幹末無尾音 → 면",
+        "ㄹ 結尾語幹直接加 면"
+      ],
+      ex: [
+        { k: "시간이 있으면 같이 가요.", c: "如果有時間的話，一起去吧。", w: [{w:"시간이",m:"時間〔主〕"},{w:"있으면",m:"如果有"},{w:"같이",m:"一起"},{w:"가요",m:"去"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"셔츠",   chinese:"襯衫",   ex:"셔츠를 입어요.", excn:"穿襯衫。"},
+   {korean:"티셔츠", chinese:"T恤",    ex:"티셔츠가 편해요.", excn:"T恤很舒適。"},
+   {korean:"청바지", chinese:"牛仔褲", ex:"청바지를 입어요.", excn:"穿牛仔褲。"},
+   {korean:"잠바",   chinese:"夾克",   ex:"잠바가 따뜻해요.", excn:"夾克很暖。"},
+   {korean:"치마",   chinese:"裙子",   ex:"치마가 예뻐요.", excn:"裙子很漂亮。"},
+   {korean:"원피스", chinese:"洋裝",   ex:"원피스를 사요.", excn:"買洋裝。"},
+   {korean:"반바지", chinese:"短褲",   ex:"여름에 반바지를 입어요.", excn:"夏天穿短褲。"},
+   {korean:"코트",   chinese:"大衣",   ex:"겨울에 코트를 입어요.", excn:"冬天穿大衣。"},
+   {korean:"모자",   chinese:"帽子",   ex:"모자를 써요.", excn:"戴帽子。"},
+   {korean:"안경",   chinese:"眼鏡",   ex:"안경을 써요.", excn:"戴眼鏡。"},
+   {korean:"목걸이", chinese:"項鍊",   ex:"목걸이를 해요.", excn:"戴項鍊。"},
+   {korean:"목도리", chinese:"圍巾",   ex:"목도리를 해요.", excn:"圍圍巾。"},
+   {korean:"장갑",   chinese:"手套",   ex:"장갑을 껴요.", excn:"戴手套。"},
+   {korean:"팔찌",   chinese:"手環",   ex:"팔찌를 해요.", excn:"戴手環。"},
+   {korean:"귀걸이", chinese:"耳環",   ex:"귀걸이를 해요.", excn:"戴耳環。"},
+   {korean:"반지",   chinese:"戒指",   ex:"반지를 해요.", excn:"戴戒指。"},
+   {korean:"입다",   chinese:"穿（衣）",ex:"옷을 입어요.", excn:"穿衣服。"},
+   {korean:"신다",   chinese:"穿（鞋）",ex:"신발을 신어요.", excn:"穿鞋子。"},
+   {korean:"쓰다",   chinese:"戴（帽/鏡）",ex:"모자를 써요.", excn:"戴帽子。"},
+   {korean:"하다",     chinese:"戴（飾品）",   ex:"목걸이를 해요.", excn:"戴項鍊。"},
+   {korean:"색깔",     chinese:"顏色",         ex:"무슨 색깔이에요?", excn:"是什麼顏色？"},
+   {korean:"빨간",     chinese:"紅色的",       ex:"빨간 원피스가 예뻐요.", excn:"紅色洋裝很漂亮。"},
+   {korean:"파란",     chinese:"藍色的",       ex:"파란 청바지를 입어요.", excn:"穿藍色牛仔褲。"},
+   {korean:"하얀",     chinese:"白色的",       ex:"하얀 셔츠가 있어요.", excn:"有白色襯衫。"},
+   {korean:"까만",     chinese:"黑色的",       ex:"까만 코트를 사요.", excn:"買黑色大衣。"},
+   {korean:"사이즈",   chinese:"尺寸",         ex:"사이즈가 어떻게 되세요?", excn:"您的尺寸是多少？"},
+  
+  ],
+    sentences: [
+
+   {sentence:"저는 청바지를 입고 싶___.",      answer:"어요", hint:"-고 싶다→-고 싶어요",          translation:"我想穿牛仔褲。"},
+   {sentence:"빨간 모자를 쓰고 싶___.",        answer:"어요", hint:"-고 싶다→-고 싶어요",          translation:"想戴紅色帽子。"},
+   {sentence:"지금 입___ 옷이 예뻐요.",        answer:"는",   hint:"V는 N（현재）：現在在穿的",     translation:"現在穿的衣服很漂亮。"},
+   {sentence:"친구가 사고 싶___ 옷이 있어요.", answer:"은",   hint:"V은 N（과거/상태）：想要買的",   translation:"朋友有想買的衣服。"},
+   {sentence:"어제 산 원피스를 입어 보___.",   answer:"았어요",hint:"입어 봤어요（過去經驗）",       translation:"試穿了昨天買的洋裝。"},
+   {sentence:"이 목걸이 해 보___?",            answer:"았어요",hint:"해 봤어요？（有沒有試過）",     translation:"試戴過這條項鍊嗎？"},
+   {sentence:"돈이 있___ 이 코트를 살 거예요.", answer:"으면", hint:"있다→있으면（有尾音→으면）",   translation:"如果有錢就買這件大衣。"},
+   {sentence:"사이즈가 맞___ 사세요.",         answer:"으면", hint:"맞다→맞으면（有尾音→으면）",    translation:"如果尺寸合適就買吧。"},
+  
+  ]
+},
+/* ─────────────────────────────────────────────────── */
+{
+  id: "K1C2-3", title: "해도 돼요？", subtitle: "許可與禁止",
+  desc: "V-아/어도 되다（可以）・V-면 안 되다（不可以）",
+  color: "#004d40",
+  grammar: [
+    {
+      name: "V-아/어도 되다",
+      tag: "許可「可以…」",
+      exp: "詢問或給予許可，「可以…嗎？」或「可以…」。돼요 是 되어요 的縮略形。",
+      rules: [
+        "語幹末母音 ㅏ/ㅗ → 아도 돼요",
+        "其他母音 → 어도 돼요",
+        "하다 → 해도 돼요",
+        "疑問句：V-아/어도 돼요？（可以…嗎？）"
+      ],
+      ex: [
+        { k: "여기서 사진을 찍어도 돼요？", c: "在這裡可以拍照嗎？", w: [{w:"여기서",m:"在這裡"},{w:"사진을",m:"照片〔受〕"},{w:"찍어도",m:"拍也"},{w:"돼요？",m:"可以嗎？"}] },
+        { k: "나중에 전화해도 돼요.", c: "晚點打電話也可以。", w: [{w:"나중에",m:"晚點"},{w:"전화해도",m:"打電話也"},{w:"돼요",m:"可以"}] }
+      ]
+    },
+    {
+      name: "V-면 안 되다",
+      tag: "禁止「不可以…」",
+      exp: "表示禁止或不允許，「不可以…」「…的話不行」。",
+      rules: [
+        "語幹末有尾音 → 으면 안 돼요",
+        "語幹末無尾音 → 면 안 돼요",
+        "이다 → 이면 안 돼요"
+      ],
+      ex: [
+        { k: "여기서 담배를 피우면 안 돼요.", c: "在這裡不可以抽菸。", w: [{w:"여기서",m:"在這裡"},{w:"담배를",m:"香菸〔受〕"},{w:"피우면",m:"抽的話"},{w:"안 돼요",m:"不行"}] },
+        { k: "늦으면 안 돼요.", c: "不可以遲到。", w: [{w:"늦으면",m:"遲到的話"},{w:"안 돼요",m:"不行"}] }
+      ]
+    }
+  ],
+    vocab: [
+
+   {korean:"수저를 들다",    chinese:"拿起湯匙筷子", ex:"어른 먼저 수저를 들어요.", excn:"長輩先拿起筷子。"},
+   {korean:"물을 따르다",    chinese:"倒水",         ex:"물을 따라 드려요.", excn:"幫您倒水。"},
+   {korean:"앞접시에 담다",  chinese:"盛到小碟",     ex:"앞접시에 담아서 먹어요.", excn:"盛到小碟子吃。"},
+   {korean:"그릇을 들다",    chinese:"端起碗",       ex:"한국에서는 그릇을 들면 안 돼요.", excn:"在韓國不能端起碗。"},
+   {korean:"젓가락",         chinese:"筷子",         ex:"젓가락을 써요.", excn:"用筷子。"},
+   {korean:"숟가락",         chinese:"湯匙",         ex:"숟가락으로 먹어요.", excn:"用湯匙吃。"},
+   {korean:"앞접시",         chinese:"小碟子",       ex:"앞접시를 써요.", excn:"使用小碟子。"},
+   {korean:"국",             chinese:"湯",           ex:"국을 마셔요.", excn:"喝湯。"},
+   {korean:"반찬",           chinese:"小菜",         ex:"반찬이 많아요.", excn:"小菜很多。"},
+   {korean:"먼저",           chinese:"先/首先",      ex:"어른이 먼저 드세요.", excn:"長輩先吃。"},
+   {korean:"같이",           chinese:"一起",         ex:"같이 먹어요.", excn:"一起吃。"},
+   {korean:"잘 먹겠습니다",  chinese:"我要開動了",     ex:"잘 먹겠습니다!", excn:"我要開動了！"},
+   {korean:"잘 먹었습니다",  chinese:"謝謝款待",       ex:"잘 먹었습니다!", excn:"謝謝招待！"},
+   {korean:"천천히 드세요",  chinese:"請慢慢吃",       ex:"천천히 드세요.", excn:"請慢慢吃。"},
+   {korean:"어른",          chinese:"長輩/大人",       ex:"어른 먼저 드세요.", excn:"長輩先吃。"},
+   {korean:"식사 예절",      chinese:"飲食禮儀",       ex:"한국 식사 예절을 알아요.", excn:"我知道韓國飲食禮儀。"},
+   {korean:"음식을 남기다",  chinese:"剩食物",         ex:"음식을 남기지 마세요.", excn:"請不要剩食物。"},
+   {korean:"소리를 내다",    chinese:"發出聲音",       ex:"밥 먹을 때 소리를 내면 안 돼요.", excn:"吃飯時不可以發出聲音。"},
+   {korean:"자리를 비우다",  chinese:"離席",           ex:"잠깐 자리를 비워도 돼요.", excn:"可以暫時離席。"},
+   {korean:"계산하다",       chinese:"結帳",           ex:"제가 계산할게요.", excn:"我來結帳。"},
+   {korean:"더치페이",       chinese:"各付各的",       ex:"더치페이로 해요.", excn:"各付各的吧。"},
+  
+  ],
+    sentences: [
+
+   {sentence:"사진 찍어도 되___?",           answer:"요",   hint:"-아/어도 돼요（可以）",        translation:"可以拍照嗎？"},
+   {sentence:"여기 앉아도 되___?",           answer:"요",   hint:"-아/어도 돼요（可以）",        translation:"可以坐這裡嗎？"},
+   {sentence:"이것 먹어도 되___?",           answer:"요",   hint:"-아/어도 돼요（可以）",        translation:"可以吃這個嗎？"},
+   {sentence:"먼저 가도 되___?",             answer:"요",   hint:"-아/어도 돼요（可以）",        translation:"可以先走嗎？"},
+   {sentence:"한국에서는 그릇을 들면 안 되___.", answer:"요", hint:"-면 안 돼요（不可以）",     translation:"在韓國不能端起碗。"},
+   {sentence:"잘 먹겠습니___.",              answer:"다",   hint:"잘 먹겠습니다（開動前）",      translation:"我要開動了。"},
+   {sentence:"잘 먹었습니___.",              answer:"다",   hint:"잘 먹었습니다（飯後感謝）",    translation:"謝謝招待。"},
+   {sentence:"밥 먹을 때 소리를 내면 안 되___.", answer:"요", hint:"-면 안 돼요（禁止）",      translation:"吃飯時不可以發出聲音。"},
+   {sentence:"어른보다 먼저 수저를 들면 안 되___.", answer:"요", hint:"-면 안 돼요（禁止）",  translation:"不可以比長輩先拿起筷子。"},
+  
+  ]
+}
+]; /* end LESSONS */
+
+/* ====================================================
+   POPULATE SELECT
+   ==================================================== */
+(function populateSelect() {
+  const sel = document.getElementById('lessonSelect');
+  LESSONS.forEach(l => {
+    const opt = document.createElement('option');
+    opt.value = l.id;
+    opt.textContent = l.id + '　' + l.title + '　' + l.subtitle;
+    sel.appendChild(opt);
+  });
+})();
+
+/* ====================================================
+   RENDER
+   ==================================================== */
+let answersVisible = true;
+
+function renderLesson(lessonId) {
+  if (!lessonId) { document.getElementById('lessonOutput').innerHTML = '<div id="placeholder">請從上方選單選擇課程，即可預覽並列印講義。</div>'; return; }
+  const lesson = LESSONS.find(l => l.id === lessonId);
+  if (!lesson) return;
+  answersVisible = true;
+
+  let html = `<div class="lesson-page">`;
+
+  /* HEADER */
+  html += `
+  <div class="lesson-header">
+    <div class="lesson-id">${lesson.id}</div>
+    <div class="lesson-title">${lesson.title}　<span style="font-size:14pt;color:#444;">${lesson.subtitle}</span></div>
+    <div class="lesson-subtitle">${lesson.desc}</div>
+  </div>`;
+
+  /* GRAMMAR */
+  html += `<div class="section"><div class="section-title">■ 文法</div>`;
+  lesson.grammar.forEach((g, gi) => {
+    html += `<div class="grammar-card">
+      <div class="grammar-name">${gi+1}. ${g.name}</div>
+      <span class="grammar-tag">${g.tag}</span>
+      <div class="grammar-exp">${g.exp}</div>
+      <div class="grammar-rules"><ul>`;
+    g.rules.forEach(r => { html += `<li>${r}</li>`; });
+    html += `</ul></div>`;
+    if (g.ex && g.ex.length) {
+      html += `<div style="margin-top:6px;"><strong style="font-size:9.5pt;color:#555;">例句：</strong>`;
+      g.ex.forEach(ex => {
+        html += `<div class="ex-box">
+          <div class="ex-korean">${ex.k}</div>
+          <div class="ex-chinese">${ex.c}</div>`;
+        if (ex.w && ex.w.length) {
+          html += `<table class="word-grid"><tr>`;
+          ex.w.forEach(w => { html += `<td>${w.w}</td>`; });
+          html += `</tr><tr>`;
+          ex.w.forEach(w => { html += `<td>${w.m}</td>`; });
+          html += `</tr></table>`;
+        }
+        html += `</div>`;
+      });
+      html += `</div>`;
+    }
+    html += `</div>`;
+  });
+  html += `</div>`;
+
+  /* VOCAB */
+  html += `<hr class="divider"><div class="section"><div class="section-title">■ 單字表</div>
+  <table class="vocab-table">
+    <thead><tr><th>韓文</th><th>中文</th><th>例句</th><th>翻譯</th></tr></thead>
+    <tbody>`;
+  lesson.vocab.forEach(v => {
+    html += `<tr>
+      <td class="vocab-korean">${v.korean}</td>
+      <td>${v.chinese}</td>
+      <td class="vocab-ex">${v.ex}</td>
+      <td class="vocab-excn">${v.excn}</td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+
+  /* EXERCISES */
+  html += `<hr class="divider"><div class="section"><div class="section-title">■ 練習題（句子填空）</div>
+  <span class="answer-toggle-btn" onclick="toggleAnswers()" id="toggleBtn">隱藏答案</span>
+  <ul class="exercise-list" id="exerciseList">`;
+  lesson.sentences.forEach((s, i) => {
+    html += `<li>
+      <span class="ex-num">${i+1}.</span>
+      <span class="ex-sentence">${s.sentence}</span>
+      <span class="ex-hint" style="color:#888;font-size:9pt;">（${s.translation}）</span>
+      <span class="ex-answer" id="ans${i}" onclick="this.classList.toggle('hidden')">答：${s.answer}</span>
+    </li>`;
+  });
+  html += `</ul></div>`;
+
+  html += `</div>`; /* lesson-page end */
+  document.getElementById('lessonOutput').innerHTML = html;
+}
+
+function toggleAnswers() {
+  answersVisible = !answersVisible;
+  document.querySelectorAll('.ex-answer').forEach(el => {
+    if (answersVisible) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+  const btn = document.getElementById('toggleBtn');
+  if (btn) btn.textContent = answersVisible ? '隱藏答案' : '顯示答案';
+}
+
+function printLesson() {
+  // Make all answers visible before printing
+  document.querySelectorAll('.ex-answer').forEach(el => el.classList.remove('hidden'));
+  window.print();
+}
+</script>
+</body>
+</html>
